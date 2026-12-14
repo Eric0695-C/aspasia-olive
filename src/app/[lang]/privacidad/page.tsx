@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/LegalPage";
+import { getLegalDoc } from "@/lib/i18n/legal";
+import { requireLang } from "@/lib/i18n/server";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/privacidad">): Promise<Metadata> {
+  const lang = await requireLang(params);
+  return { title: getLegalDoc(lang, "privacidad").title, alternates: alternates(lang, "/privacidad") };
+}
+
+export default async function Page({ params }: PageProps<"/[lang]/privacidad">) {
+  const lang = await requireLang(params);
+  return <LegalPage lang={lang} doc="privacidad" />;
+}

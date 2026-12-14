@@ -1,0 +1,171 @@
+// Catálogo. Los precios van en CÉNTIMOS de euro e INCLUYEN IVA
+// (en España el precio al consumidor se muestra con IVA).
+// El stock real y los pedidos viven en la base de datos (src/lib/db). Aquí solo el catálogo.
+// TODO: reemplazar estos 2 productos de ejemplo por los reales del cliente (nombre, origen, cosecha, precio y peso).
+
+import type { Locale } from "@/lib/i18n/config";
+
+type Localized = Record<Locale, string>;
+
+/** Foto de producto servida desde /public. La primera de la lista es la principal. */
+export type ProductImage = {
+  src: string; // ruta bajo /public, ej. "/products/aspasia-olivos.jpg"
+  width: number;
+  height: number;
+  alt: Localized;
+};
+
+export type LocalizedProductImage = Omit<ProductImage, "alt"> & { alt: string };
+
+export type Product = {
+  slug: string; // igual en todos los idiomas
+  images: ProductImage[]; // vacío = aún sin fotos (la web muestra una botella ilustrada)
+  name: Localized;
+  variety: string; // nombre propio de la variedad (Picual, Arbequina...)
+  origin: Localized;
+  harvest: Localized;
+  format: string; // ej. "500 ml"
+  description: Localized;
+  priceCents: number; // IVA incluido
+  weightGrams: number; // para tarifas de envío por peso
+  initialStock: number; // stock inicial para el seed; el stock real vive en la base de datos
+};
+
+/** Producto ya traducido a un idioma: es lo que reciben las páginas y los componentes. */
+export type LocalizedProduct = {
+  slug: string;
+  images: LocalizedProductImage[];
+  name: string;
+  variety: string;
+  origin: string;
+  harvest: string;
+  format: string;
+  description: string;
+  priceCents: number;
+  weightGrams: number;
+};
+
+const ASPASIA_FOTOS: ProductImage[] = [
+  {
+    src: "/products/aspasia-olivos.jpg",
+    width: 1204,
+    height: 1599,
+    alt: {
+      es: "Botella de aceite de oliva virgen extra Aspasia de 500 ml entre ramas de olivo con aceitunas",
+      ca: "Ampolla d'oli d'oliva verge extra Aspasia de 500 ml entre branques d'olivera amb olives",
+    },
+  },
+  {
+    src: "/products/aspasia-campo.jpg",
+    width: 1204,
+    height: 1599,
+    alt: {
+      es: "Botella de aceite de oliva virgen extra Aspasia de 500 ml con un olivar al fondo",
+      ca: "Ampolla d'oli d'oliva verge extra Aspasia de 500 ml amb un oliverar al fons",
+    },
+  },
+  {
+    src: "/products/aspasia-jardin.jpg",
+    width: 1204,
+    height: 1599,
+    alt: {
+      es: "Botella de aceite de oliva virgen extra Aspasia de 500 ml sobre una piedra en un jardín, con la etiqueta en primer plano",
+      ca: "Ampolla d'oli d'oliva verge extra Aspasia de 500 ml sobre una pedra en un jardí, amb l'etiqueta en primer pla",
+    },
+  },
+];
+
+// TODO: estas imágenes parecen renders/ilustraciones (caja bag-in-box "Mas Rigau" de 2 L), no fotos del envase real,
+// y el nombre y el formato no coinciden con los datos de ejemplo de este producto (Arbequina, 500 ml).
+// Antes de publicar: usar fotos reales y poner el nombre, formato, precio y peso correctos.
+const MAS_RIGAU_FOTOS: ProductImage[] = [
+  {
+    src: "/products/mas-rigau-olivos.jpg",
+    width: 1312,
+    height: 1199,
+    alt: {
+      es: "Caja de aceite de oliva virgen extra Mas Rigau de 2 litros con grifo, entre olivos y un cuenco de aceitunas",
+      ca: "Caixa d'oli d'oliva verge extra Mas Rigau de 2 litres amb aixeta, entre oliveres i un bol d'olives",
+    },
+  },
+  {
+    src: "/products/mas-rigau-caja.jpg",
+    width: 1312,
+    height: 1199,
+    alt: {
+      es: "Caja Mas Rigau de aceite de oliva virgen extra sobre una mesa de madera, con una botella de aceite al fondo",
+      ca: "Caixa Mas Rigau d'oli d'oliva verge extra sobre una taula de fusta, amb una ampolla d'oli al fons",
+    },
+  },
+  {
+    src: "/products/mas-rigau-lateral.jpg",
+    width: 1024,
+    height: 1536,
+    alt: {
+      es: "Lateral de la caja Mas Rigau con el dibujo de una rama de olivo y el grifo dosificador",
+      ca: "Lateral de la caixa Mas Rigau amb el dibuix d'una branca d'olivera i l'aixeta dosificadora",
+    },
+  },
+];
+
+export const products: Product[] = [
+  {
+    slug: "aove-picual-500ml",
+    // TODO: las fotos son de la botella real "Aspasia" (etiqueta en catalán, elaborada en Sant Feliu de Guíxols, Girona;
+    // la etiqueta no indica variedad). Los datos de abajo (Picual, Jaén, precio) siguen siendo de ejemplo: hay que ponerle los reales.
+    images: ASPASIA_FOTOS,
+    name: {
+      es: "Aceite de oliva virgen extra Picual",
+      ca: "Oli d'oliva verge extra Picual",
+    },
+    variety: "Picual",
+    origin: { es: "Jaén", ca: "Jaén" },
+    harvest: { es: "Campaña 2025/26", ca: "Collita 2025/26" },
+    format: "500 ml",
+    description: {
+      es: "Aceite de oliva virgen extra de primera presión en frío. Intenso, con notas verdes de hierba y tomate.",
+      ca: "Oli d'oliva verge extra de primera premsada en fred. Intens, amb notes verdes d'herba i tomàquet.",
+    },
+    priceCents: 1190,
+    weightGrams: 1000,
+    initialStock: 120,
+  },
+  {
+    slug: "aove-arbequina-500ml",
+    images: MAS_RIGAU_FOTOS,
+    name: {
+      es: "Aceite de oliva virgen extra Arbequina",
+      ca: "Oli d'oliva verge extra Arbequina",
+    },
+    variety: "Arbequina",
+    origin: { es: "Córdoba", ca: "Còrdova" },
+    harvest: { es: "Campaña 2025/26", ca: "Collita 2025/26" },
+    format: "500 ml",
+    description: {
+      es: "Aceite de oliva virgen extra suave y afrutado, con toques de almendra. Ideal para ensaladas y pescado.",
+      ca: "Oli d'oliva verge extra suau i fruitat, amb tocs d'ametlla. Ideal per a amanides i peix.",
+    },
+    priceCents: 1090,
+    weightGrams: 1000,
+    initialStock: 120,
+  },
+];
+
+export function localizeProduct(p: Product, lang: Locale): LocalizedProduct {
+  return {
+    slug: p.slug,
+    images: p.images.map((img) => ({ ...img, alt: img.alt[lang] })),
+    name: p.name[lang],
+    variety: p.variety,
+    origin: p.origin[lang],
+    harvest: p.harvest[lang],
+    format: p.format,
+    description: p.description[lang],
+    priceCents: p.priceCents,
+    weightGrams: p.weightGrams,
+  };
+}
+
+export function getProduct(slug: string): Product | undefined {
+  return products.find((p) => p.slug === slug);
+}

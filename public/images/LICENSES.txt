@@ -1,0 +1,7 @@
+Fotos del olivar (banner, rama, olivo, g-*): fotografías originales del cliente, retocadas (saturación y nitidez) y
+reducidas para web. Los originales (≈8 MB cada una, 131 fotos) están en /_originales/olivar, fuera de public y de git.
+No requieren atribución.
+
+Las fotos de producto de /public/products y los logos de /public/brand también son del cliente.
+
+Ya no se usa ninguna imagen de Freepik (se retiraron junto con su línea de atribución del pie).

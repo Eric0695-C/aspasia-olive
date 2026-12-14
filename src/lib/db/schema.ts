@@ -1,0 +1,115 @@
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+// El catálogo (nombre, precio, descripción) vive en src/lib/products.ts.
+// En la base de datos guardamos lo que cambia con cada venta: stock y pedidos.
+
+export const orderStatus = pgEnum("order_status", ["pending", "paid", "expired", "failed"]);
+
+export const stock = pgTable("stock", {
+  slug: text("slug").primaryKey(),
+  // Puede quedar negativo si se vende de más (carrera entre dos pagos): el pedido se marca needs_review.
+  quantity: integer("quantity").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Número de pedido legible para el cliente. OJO: no es el número de factura.
+    number: integer("number").notNull().generatedAlwaysAsIdentity({ startWith: 1001 }),
+    status: orderStatus("status").notNull().default("pending"),
+    // Idioma en que el cliente hizo el pedido ("es" o "ca"): se usa para emails y factura.
+    locale: text("locale").notNull().default("es"),
+    // Código de autorización que devuelve el banco al cobrar (sirve para localizar la operación en su portal).
+    paymentRef: text("payment_ref"),
+
+    subtotalCents: integer("subtotal_cents").notNull(), // IVA incluido
+    shippingCents: integer("shipping_cents").notNull(),
+    totalCents: integer("total_cents").notNull(),
+
+    // Datos del cliente: los rellena el formulario de la tienda al crear el pedido (el banco no los recoge).
+    email: text("email"),
+    name: text("name"),
+    phone: text("phone"),
+    shipLine1: text("ship_line1"),
+    shipLine2: text("ship_line2"),
+    shipCity: text("ship_city"),
+    shipState: text("ship_state"),
+    shipPostalCode: text("ship_postal_code"),
+    shipCountry: text("ship_country"),
+
+    // true si hay que revisarlo a mano (sin stock suficiente o importe distinto al esperado).
+    needsReview: boolean("needs_review").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    // Se rellena cuando se enviaron los emails de confirmación; null = pendiente de enviar.
+    emailsSentAt: timestamp("emails_sent_at", { withTimezone: true }),
+
+    // Envío: lo rellena el administrador al entregar el paquete al transportista. null = sin enviar.
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+  },
+  (t) => [index("orders_status_idx").on(t.status)],
+);
+
+// Contador por serie para numerar facturas de forma correlativa y sin huecos.
+export const invoiceCounters = pgTable("invoice_counters", {
+  series: text("series").primaryKey(),
+  lastNumber: integer("last_number").notNull(),
+});
+
+// Factura simplificada de un pedido. Una vez emitida NO se modifica ni se borra:
+// los errores se corrigen con una factura rectificativa (pendiente de implementar).
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .unique()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    series: text("series").notNull(), // ej. "F2026"
+    number: integer("number").notNull(), // correlativo dentro de la serie
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+
+    // Copia de los datos del emisor en el momento de emitir.
+    issuerName: text("issuer_name").notNull(),
+    issuerTaxId: text("issuer_tax_id").notNull(),
+    issuerAddress: text("issuer_address").notNull(),
+
+    vatRateBps: integer("vat_rate_bps").notNull(),
+    baseCents: integer("base_cents").notNull(),
+    taxCents: integer("tax_cents").notNull(),
+    totalCents: integer("total_cents").notNull(),
+  },
+  (t) => [uniqueIndex("invoices_series_number_idx").on(t.series, t.number)],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: serial("id").primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productSlug: text("product_slug").notNull(),
+    // Copia del nombre y precio en el momento de la compra (el catálogo puede cambiar después).
+    name: text("name").notNull(),
+    unitPriceCents: integer("unit_price_cents").notNull(),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [index("order_items_order_idx").on(t.orderId)],
+);

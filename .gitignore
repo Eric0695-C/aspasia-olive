@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+!.env.example
+
+# originales pesados de imágenes (versiones optimizadas en public/images)
+/_originales/

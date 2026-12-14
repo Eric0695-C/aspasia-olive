@@ -1,0 +1,542 @@
+// Prueba de humo de la base de datos con Postgres embebido (PGlite): no necesita servidor.
+// Aplica las migraciones reales de ./drizzle y ejercita la lógica de pedidos y stock.
+// Ejecutar con: npm run db:smoke
+import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import {
+  createPendingOrder,
+  expireOrder,
+  failPendingOrder,
+  getStock,
+  markOrderPaid,
+  type Database,
+} from "@/lib/db/orders";
+import { renderOrderConfirmation } from "@/lib/email-templates";
+import { formatInvoiceNumber, issueInvoice } from "@/lib/db/invoices";
+import { pdfSafe, renderInvoicePdf } from "@/lib/invoice-pdf";
+import { sendOrderEmails } from "@/lib/order-emails";
+import { getIssuer } from "@/lib/site";
+import { splitVat } from "@/lib/tax";
+import { createCipheriv, createHmac } from "node:crypto";
+import { createCheckout } from "@/lib/checkout";
+import { parseCustomer } from "@/lib/customer";
+import { handleNotification } from "@/lib/redsys-notification";
+import {
+  buildPaymentForm,
+  getRedsysConfig,
+  isAuthorized,
+  orderNumberFromRef,
+  orderRef,
+  signParameters,
+  verifyNotification,
+  type RedsysConfig,
+} from "@/lib/redsys";
+import { ca } from "@/lib/i18n/ca";
+import { pickLocaleFromHeader } from "@/lib/i18n/config";
+import { es } from "@/lib/i18n/es";
+import { legalCa } from "@/lib/i18n/legal/ca";
+import { legalEs } from "@/lib/i18n/legal/es";
+import { formatEUR } from "@/lib/money";
+import { localizeProduct, products } from "@/lib/products";
+import { seedStock } from "@/lib/db/seed";
+import * as schema from "@/lib/db/schema";
+import { orders } from "@/lib/db/schema";
+
+const db = drizzle(new PGlite(), { schema });
+await migrate(db, { migrationsFolder: "./drizzle" });
+const d = db as unknown as Database;
+
+// Datos de cliente válidos (los pide la tienda en el formulario, el banco no los recoge).
+const customer = {
+  name: "Cliente Prueba",
+  email: "cliente@example.com",
+  phone: "600123123",
+  line1: "Calle Falsa 1",
+  city: "Jaén",
+  state: "Jaén",
+  postalCode: "23001",
+  country: "ES",
+};
+const create = async (input: Parameters<typeof createPendingOrder>[1]) =>
+  (await createPendingOrder(d, { customer, ...input })).id;
+
+const PICUAL = "aove-picual-500ml";
+const item = (quantity: number) => ({ slug: PICUAL, name: "AOVE Picual · 500 ml", unitPriceCents: 1190, quantity });
+const paid = (totalCents: number) => ({ amountTotalCents: totalCents, paymentRef: "123456" });
+const stockOf = async () => (await getStock(d, [PICUAL])).get(PICUAL);
+
+// 1. Seed: crea el stock y no lo pisa al repetirse
+await seedStock(d);
+assert.equal(await stockOf(), 120);
+await seedStock(d);
+assert.equal(await stockOf(), 120, "el seed no debe resetear el stock");
+console.log("✓ seed idempotente");
+
+// 2. Pedido pendiente -> pagado descuenta stock
+const id1 = await create({ items: [item(2)], subtotalCents: 2380, shippingCents: 495 });
+assert.equal(await stockOf(), 120, "un pedido pendiente no descuenta stock");
+const r1 = await markOrderPaid(d, id1, paid(2875));
+assert.deepEqual(r1, { processed: true, orderId: id1, needsReview: false });
+assert.equal(await stockOf(), 118);
+const [o1] = await db.select().from(orders).where(eq(orders.id, id1));
+assert.equal(o1.status, "paid");
+assert.equal(o1.email, "cliente@example.com");
+assert.equal(o1.shipCity, "Jaén", "la dirección se guarda al crear el pedido y el pago no la borra");
+assert.equal(o1.paymentRef, "123456");
+assert.ok(o1.number >= 1001, "número de pedido legible");
+console.log("✓ pago confirma el pedido y descuenta stock");
+
+// 3. Notificación duplicada del banco: no vuelve a descontar
+const r2 = await markOrderPaid(d, id1, paid(2875));
+assert.deepEqual(r2, { processed: false });
+assert.equal(await stockOf(), 118, "el reintento del webhook no debe descontar dos veces");
+console.log("✓ webhook idempotente");
+
+// 4. Importe distinto al esperado -> a revisión
+const id2 = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+const r3 = await markOrderPaid(d, id2, paid(999));
+assert.equal(r3.processed && r3.needsReview, true);
+console.log("✓ importe inesperado marca needs_review");
+
+// 5. Venta de más (stock negativo) -> cobrado pero a revisión
+const id3 = await create({ items: [item(500)], subtotalCents: 595000, shippingCents: 0 });
+const r4 = await markOrderPaid(d, id3, paid(595000));
+assert.equal(r4.processed && r4.needsReview, true);
+assert.ok((await stockOf())! < 0);
+console.log("✓ sobreventa marca needs_review");
+
+// 6. Caducado / fallido no se pueden pagar después
+const id4 = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+await expireOrder(d, id4);
+assert.deepEqual(await markOrderPaid(d, id4, paid(1685)), { processed: false });
+const id5 = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+await failPendingOrder(d, id5);
+assert.deepEqual(await markOrderPaid(d, id5, paid(1685)), { processed: false });
+console.log("✓ pedidos caducados/fallidos no se confirman");
+
+// 7. Emails: se envían una sola vez, con idempotency key, y el HTML escapa datos del cliente
+process.env.RESEND_API_KEY = "re_test_123";
+process.env.EMAIL_FROM = "Tienda <pedidos@example.com>";
+process.env.ORDERS_NOTIFY_EMAIL = "dueno@example.com";
+const issuer = { legalName: "Aceites de Prueba S.L.", taxId: "B12345678", address: "Calle Olivo 1, 23001 Jaén" };
+const sent: {
+  to: string;
+  subject: string;
+  key: string | null;
+  attachments?: { filename: string; content: string }[];
+}[] = [];
+let failNext = false;
+globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+  if (failNext) {
+    return new Response(JSON.stringify({ name: "application_error", message: "boom", statusCode: 500 }), {
+      status: 500,
+    });
+  }
+  const body = JSON.parse(String(init?.body));
+  const headers = new Headers(init?.headers);
+  sent.push({
+    to: Array.isArray(body.to) ? body.to[0] : body.to,
+    subject: body.subject,
+    key: headers.get("idempotency-key"),
+    attachments: body.attachments,
+  });
+  return new Response(JSON.stringify({ id: "email_1" }), { status: 200 });
+}) as typeof fetch;
+
+const id6 = await create({
+  items: [item(1)],
+  subtotalCents: 1190,
+  shippingCents: 495,
+  customer: { ...customer, name: "<b>Ana</b>" },
+});
+await markOrderPaid(d, id6, paid(1685));
+failNext = true;
+await assert.rejects(() => sendOrderEmails(d, id6, issuer), /Resend/);
+assert.equal(
+  (await db.select().from(orders).where(eq(orders.id, id6)))[0].emailsSentAt,
+  null,
+  "si falla, queda pendiente",
+);
+failNext = false;
+await sendOrderEmails(d, id6, issuer);
+assert.equal(sent.length, 2, "cliente + dueño");
+assert.deepEqual(
+  sent.map((s) => s.to),
+  ["cliente@example.com", "dueno@example.com"],
+);
+assert.equal(sent[0].key, `order-confirmation/${id6}`);
+assert.equal(sent[1].key, `order-owner/${id6}`);
+assert.notEqual((await db.select().from(orders).where(eq(orders.id, id6)))[0].emailsSentAt, null);
+await sendOrderEmails(d, id6, issuer);
+assert.equal(sent.length, 2, "no reenvía");
+const [o6] = await db.select().from(orders).where(eq(orders.id, id6));
+const mail = renderOrderConfirmation(o6, [{ name: "AOVE Picual · 500 ml", unitPriceCents: 1190, quantity: 1 }]);
+assert.ok(!mail.html.includes("<b>Ana</b>") && mail.html.includes("&lt;b&gt;Ana&lt;/b&gt;"), "HTML escapado");
+assert.ok(mail.text.includes("11,90") && mail.text.includes("16,85"), "importes en euros");
+assert.ok(mail.subject.includes(String(o6.number)));
+console.log("✓ emails: una sola vez, idempotency key, reintento tras fallo y HTML escapado");
+
+// El email al cliente lleva la factura en PDF adjunta
+const att = sent[0].attachments?.[0];
+assert.ok(att && /^factura-F\d{4}-000001\.pdf$/.test(att.filename), "factura adjunta con nº 000001");
+assert.equal(Buffer.from(att.content, "base64").subarray(0, 5).toString(), "%PDF-");
+assert.equal(sent[1].attachments, undefined, "el aviso al dueño no lleva adjunto");
+console.log("✓ el email al cliente adjunta la factura en PDF");
+
+// 8. Facturas: correlativas, sin huecos, idempotentes, con IVA desglosado
+const inv1 = await db.query.invoices.findFirst({ where: (t, { eq: e }) => e(t.orderId, id6) });
+assert.ok(inv1);
+assert.equal(inv1.number, 1);
+assert.deepEqual(splitVat(1685), { baseCents: 1620, taxCents: 65 });
+assert.equal(inv1.baseCents + inv1.taxCents, inv1.totalCents);
+assert.equal(inv1.totalCents, 1685);
+assert.equal(inv1.vatRateBps, 400);
+
+const invA = await issueInvoice(d, id1, issuer); // id1 está pagado
+assert.equal(invA.number, 2);
+assert.equal((await issueInvoice(d, id1, issuer)).number, 2, "idempotente: misma factura");
+
+const unpaid = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+await assert.rejects(() => issueInvoice(d, unpaid, issuer), /no está pagado/);
+const invB = await issueInvoice(d, id2, issuer); // id2 está pagado (needs_review)
+assert.equal(invB.number, 3, "el intento fallido no consume número (sin huecos)");
+
+// Dos facturas lanzadas a la vez: números distintos y consecutivos (PGlite serializa las transacciones,
+// así que esto no prueba el bloqueo de filas de un Postgres real)
+const idX = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+const idY = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495 });
+await markOrderPaid(d, idX, paid(1685));
+await markOrderPaid(d, idY, paid(1685));
+const [invX, invY] = await Promise.all([issueInvoice(d, idX, issuer), issueInvoice(d, idY, issuer)]);
+assert.deepEqual([invX.number, invY.number].sort(), [4, 5]);
+
+// Una serie nueva por año
+const invNY = await issueInvoice(d, id3, issuer, new Date("2031-01-02T10:00:00Z"));
+assert.equal(formatInvoiceNumber(invNY.series, invNY.number), "F2031-000001");
+console.log("✓ facturas: correlativas, sin huecos, idempotentes y serie anual");
+
+// 9. PDF: se genera aunque el cliente tenga caracteres fuera de Latin-1
+const [o2] = await db.select().from(orders).where(eq(orders.id, id2));
+const pdf = await renderInvoicePdf(invB, { ...o2, name: "Łukasz 日本 García" }, [
+  { name: "AOVE Picual · 500 ml", unitPriceCents: 1190, quantity: 1 },
+]);
+assert.equal(Buffer.from(pdf.subarray(0, 5)).toString(), "%PDF-");
+assert.ok(pdf.byteLength > 1000);
+assert.equal(pdfSafe("Łukasz García €"), "?ukasz García €");
+console.log("✓ PDF de factura generado");
+
+// 10. Con los datos fiscales sin completar no se factura
+assert.throws(() => getIssuer(), /Datos fiscales sin completar/);
+console.log("✓ no se factura con datos fiscales de ejemplo");
+
+// 11. Idiomas: español y catalán tienen la misma estructura y no se pierde ninguna variable ni enlace
+const shape = (v: unknown): unknown => {
+  if (typeof v === "function") return `fn/${v.length}`;
+  if (typeof v === "string") return "str";
+  if (Array.isArray(v)) return v.map(shape);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)]));
+  return typeof v;
+};
+const strings = (v: unknown): string[] =>
+  typeof v === "string"
+    ? [v]
+    : Array.isArray(v)
+      ? v.flatMap(strings)
+      : v && typeof v === "object"
+        ? Object.values(v).flatMap(strings)
+        : [];
+const tokens = (s: string) =>
+  [...s.matchAll(/\{\{\w+\}\}|\]\(\/[\w-]*\)|\[[A-ZÁÉÍÓÚÀÈÒ' ,.:\-ÜÏÇ0-9]+\]|`[^`]+`|\*\*/g)].map((m) => m[0]).sort().join("|");
+
+assert.deepEqual(shape(ca), shape(es), "diccionarios con las mismas claves");
+assert.deepEqual(shape(legalCa), shape(legalEs), "textos legales con la misma estructura");
+const [esLegal, caLegal] = [strings(legalEs), strings(legalCa)];
+assert.equal(esLegal.length, caLegal.length);
+esLegal.forEach((s, i) => {
+  const [a, b] = [tokens(s), tokens(caLegal[i])];
+  // Los textos [INDICAR ...] se traducen, así que solo se comparan variables, enlaces, código y negritas
+  const core = (t: string) => t.split("|").filter((x) => !/^\[[A-Z]/.test(x)).join("|");
+  assert.equal(core(b), core(a), `variables/enlaces distintos en: ${s.slice(0, 50)}`);
+});
+const [esUi, caUi] = [strings(es), strings(ca)];
+const same = esUi.filter((s, i) => s === caUi[i]).length;
+assert.ok(same / esUi.length < 0.15, `demasiados textos sin traducir al catalán (${same}/${esUi.length})`);
+assert.ok(strings(ca.invoice).every((s) => pdfSafe(s) === s), "la factura en catalán solo usa caracteres válidos del PDF");
+console.log(`✓ i18n: es/ca con la misma estructura (${esUi.length} textos de interfaz, ${esLegal.length} legales)`);
+
+assert.equal(pickLocaleFromHeader("ca-ES,ca;q=0.9,es;q=0.8"), "ca");
+assert.equal(pickLocaleFromHeader("es-ES,es;q=0.9,ca;q=0.5"), "es");
+assert.equal(pickLocaleFromHeader("es;q=0.4,ca;q=0.9"), "ca", "gana la mayor preferencia");
+assert.equal(pickLocaleFromHeader("en-US,en;q=0.9"), "es", "idiomas no soportados -> español");
+assert.equal(pickLocaleFromHeader(null), "es");
+assert.equal(formatEUR(1190, "ca"), formatEUR(1190, "es"));
+assert.equal(localizeProduct(products[0], "ca").name, "Oli d'oliva verge extra Picual");
+console.log("✓ detección de idioma y catálogo traducido");
+
+// Pedido en catalán: email y factura en catalán
+const idCa = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495, locale: "ca" });
+await markOrderPaid(d, idCa, paid(1685));
+const sentBefore = sent.length;
+await sendOrderEmails(d, idCa, issuer);
+assert.match(sent[sentBefore].subject, /^Confirmació de la teva comanda/);
+assert.match(sent[sentBefore].attachments?.[0].filename ?? "", /^factura-F\d{4}-\d{6}\.pdf$/);
+const [oCa] = await db.select().from(orders).where(eq(orders.id, idCa));
+assert.equal(oCa.locale, "ca");
+const mailCa = renderOrderConfirmation(oCa, [item(1)]);
+assert.ok(mailCa.html.includes('lang="ca"') && mailCa.text.includes("Gràcies per comprar"));
+const invCa = await db.query.invoices.findFirst({ where: (t, { eq: e }) => e(t.orderId, idCa) });
+assert.ok(invCa);
+const pdfCa = await renderInvoicePdf(invCa, oCa, [item(1)]);
+assert.equal(Buffer.from(pdfCa.subarray(0, 5)).toString(), "%PDF-");
+console.log("✓ pedido en catalán: email y factura en catalán");
+
+// 12. Panel de administración: listados, envío, stock y sesión
+const adminOrders = await import("@/lib/db/admin");
+const toShip = await adminOrders.listOrders(d, "to-ship");
+assert.ok(toShip.length > 0 && toShip.every((o) => o.status === "paid" && o.shippedAt === null), "por enviar: solo pagados sin enviar");
+assert.ok((await adminOrders.listOrders(d, "all")).some((o) => o.status !== "paid"), "todos incluye pendientes/caducados");
+assert.equal(adminOrders.parseOrderFilter("loquesea"), "to-ship");
+assert.equal(adminOrders.parseOrderFilter("shipped"), "shipped");
+
+assert.equal(await adminOrders.markShipped(d, unpaid, { carrier: "GLS", trackingNumber: "X1" }), null, "no se envía lo no pagado");
+const shipped1 = await adminOrders.markShipped(d, id1, { carrier: "GLS", trackingNumber: "ABC123" });
+assert.ok(shipped1?.shippedAt && shipped1.carrier === "GLS" && shipped1.trackingNumber === "ABC123");
+const corrected = await adminOrders.markShipped(d, id1, { carrier: "SEUR", trackingNumber: "ZZZ9" });
+assert.equal(corrected?.carrier, "SEUR");
+assert.equal(corrected?.shippedAt?.getTime(), shipped1.shippedAt.getTime(), "corregir no cambia la fecha de envío");
+assert.ok(!(await adminOrders.listOrders(d, "to-ship")).some((o) => o.id === id1), "enviado sale de 'por enviar'");
+assert.ok((await adminOrders.listOrders(d, "shipped")).some((o) => o.id === id1), "enviado aparece en 'enviados'");
+const detail = await adminOrders.getOrderDetail(d, id1);
+assert.ok(detail && detail.items.length === 1 && detail.invoice?.orderId === id1, "detalle con líneas y factura");
+assert.equal(await adminOrders.getOrderDetail(d, "00000000-0000-0000-0000-000000000000"), null);
+
+await adminOrders.setStock(d, PICUAL, 77);
+assert.equal(await stockOf(), 77);
+await adminOrders.setStock(d, "aove-arbequina-500ml", 5);
+const all = await adminOrders.getAllStock(d, products.map((p) => p.slug));
+assert.equal(all.get(PICUAL), 77);
+assert.equal(all.get("aove-arbequina-500ml"), 5);
+console.log("✓ panel: listados, envío (corregible), detalle y stock");
+
+const { renderShippedEmail } = await import("@/lib/email-templates");
+const shipMail = renderShippedEmail({ ...o6, name: "<b>Ana</b>" }, { carrier: "GLS", trackingNumber: "ABC<1>" });
+assert.ok(shipMail.subject.includes(String(o6.number)) && shipMail.text.includes("ABC<1>"));
+assert.ok(!shipMail.html.includes("<b>Ana</b>") && shipMail.html.includes("ABC&lt;1&gt;"), "HTML del envío escapado");
+const shipMailCa = renderShippedEmail({ ...oCa }, { carrier: "SEUR", trackingNumber: "1" });
+assert.match(shipMailCa.subject, /ja és de camí/);
+console.log("✓ email de envío en español y catalán, con HTML escapado");
+
+const { makeToken, tokenIsValid } = await import("@/lib/admin/session");
+const KEY = "una-clave-de-prueba-larga";
+const t0 = Date.parse("2030-01-01T00:00:00Z");
+const token = makeToken(KEY, t0);
+assert.ok(tokenIsValid(token, KEY, t0 + 1000), "token recién creado válido");
+assert.ok(!tokenIsValid(token, "otra-clave-distinta-larga", t0 + 1000), "firma con otra clave rechazada");
+assert.ok(!tokenIsValid(token, KEY, t0 + 13 * 3600 * 1000), "token caducado rechazado");
+const [expPart, sigPart] = token.split(".");
+assert.ok(!tokenIsValid(`${Number(expPart) + 99999}.${sigPart}`, KEY, t0 + 1000), "caducidad manipulada rechazada");
+assert.ok(!tokenIsValid(undefined, KEY) && !tokenIsValid("basura", KEY) && !tokenIsValid("1.2.3", KEY));
+console.log("✓ sesión de administrador: firma, caducidad y manipulación");
+
+// ---------------------------------------------------------------------------------------------
+// 12. Pasarela del banco (Redsys)
+// ---------------------------------------------------------------------------------------------
+// Clave de prueba inventada (24 bytes en Base64); la real la entrega el banco.
+const redsys: RedsysConfig = {
+  merchantCode: "999008881",
+  terminal: "1",
+  secretKey: Buffer.from("0123456789abcdefghijklmn").toString("base64"),
+  env: "test",
+};
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64");
+
+// Implementación independiente de la firma, escrita aparte para contrastar la del módulo
+function referenceSignature(paramsB64: string, order: string, keyB64: string) {
+  const cipher = createCipheriv("des-ede3-cbc", Buffer.from(keyB64, "base64"), Buffer.alloc(8));
+  cipher.setAutoPadding(false);
+  const padded = Buffer.concat([Buffer.from(order), Buffer.alloc((8 - (order.length % 8)) % 8)]);
+  const opKey = Buffer.concat([cipher.update(padded), cipher.final()]);
+  return createHmac("sha256", opKey).update(paramsB64).digest("base64");
+}
+
+assert.equal(orderRef(1001), "000000001001");
+assert.equal(orderNumberFromRef("000000001001"), 1001);
+assert.equal(orderNumberFromRef("1001"), null);
+assert.equal(orderNumberFromRef("00000000100a"), null);
+assert.equal(orderNumberFromRef("000000000000"), null);
+
+const form = buildPaymentForm(
+  { orderNumber: 1001, amountCents: 1685, lang: "ca", description: "Pedido ñandú · 1", holderName: "José Pérez", siteUrl: "https://aspasiaolive.es/" },
+  redsys,
+);
+assert.equal(form.url, "https://sis-t.redsys.es:25443/sis/realizarPago");
+assert.equal(form.fields.Ds_SignatureVersion, "HMAC_SHA256_V1");
+const sentParams = JSON.parse(Buffer.from(form.fields.Ds_MerchantParameters, "base64").toString());
+assert.equal(sentParams.DS_MERCHANT_AMOUNT, "1685");
+assert.equal(sentParams.DS_MERCHANT_ORDER, "000000001001");
+assert.equal(sentParams.DS_MERCHANT_CURRENCY, "978");
+assert.equal(sentParams.DS_MERCHANT_TRANSACTIONTYPE, "0");
+assert.equal(sentParams.DS_MERCHANT_CONSUMERLANGUAGE, "003");
+assert.equal(sentParams.DS_MERCHANT_MERCHANTURL, "https://aspasiaolive.es/api/redsys/notificacion");
+assert.equal(sentParams.DS_MERCHANT_URLOK, "https://aspasiaolive.es/ca/checkout/exito");
+assert.equal(sentParams.DS_MERCHANT_URLKO, "https://aspasiaolive.es/ca/carrito");
+assert.ok(/^[\x20-\x7e]*$/.test(Buffer.from(form.fields.Ds_MerchantParameters, "base64").toString()), "JSON en ASCII puro");
+assert.equal(form.fields.Ds_Signature, referenceSignature(form.fields.Ds_MerchantParameters, "000000001001", redsys.secretKey));
+assert.throws(() => buildPaymentForm({ orderNumber: 1, amountCents: 0, lang: "es", description: "x", siteUrl: "https://x.es" }, redsys));
+assert.equal(buildPaymentForm({ orderNumber: 1, amountCents: 100, lang: "es", description: "x", siteUrl: "https://x.es" }, { ...redsys, env: "live" }).url, "https://sis.redsys.es/sis/realizarPago");
+console.log("✓ redsys: petición de pago firmada con todos los campos");
+
+// Notificación como la enviaría el banco (parámetros en Base64, firma en Base64 URL-safe, claves Ds_)
+const bankNotification = (over: Record<string, string> = {}, cfg = redsys) => {
+  const params = {
+    Ds_Date: "11%2F12%2F2026", Ds_Hour: "13%3A40", Ds_Amount: "1685", Ds_Currency: "978", Ds_Order: "000000001001",
+    Ds_MerchantCode: cfg.merchantCode, Ds_Terminal: "001", Ds_Response: "0000", Ds_TransactionType: "0",
+    Ds_SecurePayment: "1", Ds_AuthorisationCode: "654321", Ds_ConsumerLanguage: "3", ...over,
+  };
+  const merchantParameters = b64(params);
+  const signature = signParameters(merchantParameters, params.Ds_Order, cfg.secretKey)
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return { version: "HMAC_SHA256_V1", merchantParameters, signature };
+};
+
+const good = verifyNotification(bankNotification(), redsys);
+assert.ok(good.valid && good.params.ds_order === "000000001001" && isAuthorized(good.params));
+const upper = bankNotification();
+assert.ok(verifyNotification({ ...upper, merchantParameters: b64({ DS_ORDER: "000000001001", DS_RESPONSE: "0000", DS_MERCHANTCODE: "999008881" }), signature: signParameters(b64({ DS_ORDER: "000000001001", DS_RESPONSE: "0000", DS_MERCHANTCODE: "999008881" }), "000000001001", redsys.secretKey) }, redsys).valid, "acepta claves en mayúsculas");
+const tampered = bankNotification();
+const evil = { ...tampered, merchantParameters: b64({ ...JSON.parse(Buffer.from(tampered.merchantParameters, "base64").toString()), Ds_Amount: "1" }) };
+assert.equal(verifyNotification(evil, redsys).valid, false, "parámetros modificados");
+assert.equal(verifyNotification({ ...tampered, signature: "AAAA" + tampered.signature.slice(4) }, redsys).valid, false, "firma alterada");
+assert.equal(verifyNotification(tampered, { ...redsys, secretKey: Buffer.from("zzzzzzzzzzzzzzzzzzzzzzzz").toString("base64") }).valid, false, "otra clave");
+assert.equal(verifyNotification({ ...tampered, version: "HMAC_SHA512_V1" }, redsys).valid, false);
+assert.equal(verifyNotification({ version: "HMAC_SHA256_V1", merchantParameters: "no-es-base64-json", signature: "x" }, redsys).valid, false);
+assert.equal(verifyNotification({ version: "HMAC_SHA256_V1", merchantParameters: "", signature: "" }, redsys).valid, false);
+assert.equal(verifyNotification(bankNotification({}, { ...redsys, merchantCode: "111111111" }), redsys).valid, false, "comercio distinto");
+for (const ok of ["0000", "0001", "0099"]) assert.equal(isAuthorized({ ds_response: ok }), true, ok);
+for (const bad of ["0101", "0190", "9915", "0900", "0400", "", "abc", "100"]) assert.equal(isAuthorized({ ds_response: bad }), false, bad);
+assert.equal(isAuthorized({ ds_response: "0000", ds_currency: "840" }), false, "otra moneda");
+assert.equal(isAuthorized({ ds_response: "0000", ds_transactiontype: "3" }), false, "no es un cobro");
+console.log("✓ redsys: notificaciones (firma, manipulación, códigos de respuesta)");
+
+// Configuración
+const saved = { ...process.env };
+delete process.env.REDSYS_MERCHANT_CODE; delete process.env.REDSYS_SECRET_KEY;
+assert.throws(() => getRedsysConfig(), /REDSYS_MERCHANT_CODE/);
+process.env.REDSYS_MERCHANT_CODE = "999008881"; process.env.REDSYS_SECRET_KEY = "corta";
+assert.throws(() => getRedsysConfig(), /formato/);
+process.env.REDSYS_SECRET_KEY = redsys.secretKey; process.env.REDSYS_ENV = "produccion";
+assert.throws(() => getRedsysConfig(), /REDSYS_ENV/);
+process.env.REDSYS_ENV = "live";
+assert.deepEqual(getRedsysConfig(), { ...redsys, env: "live" });
+Object.assign(process.env, saved);
+console.log("✓ redsys: configuración");
+
+// Datos del cliente
+const msgs = es.api.customer;
+const base = { name: "Ana López", email: "Ana@Example.com", phone: "+34 600 123 123", line1: "Calle Mayor 3", postalCode: "23001", city: "Jaén", state: "Jaén" };
+const okCustomer = parseCustomer(base, msgs);
+assert.ok(okCustomer.ok && okCustomer.customer.email === "ana@example.com" && okCustomer.customer.country === "ES");
+const bad = (over: Record<string, unknown>) => { const r = parseCustomer({ ...base, ...over }, msgs); return r.ok ? null : r.error; };
+assert.equal(bad({ name: "Ana" }), msgs.name);
+assert.equal(bad({ email: "ana@" }), msgs.email);
+assert.equal(bad({ phone: "123" }), msgs.phone);
+assert.equal(bad({ phone: "abc123456789" }), msgs.phone);
+assert.equal(bad({ line1: "C/1" }), msgs.address);
+assert.equal(bad({ postalCode: "2300" }), msgs.postalCode);
+assert.equal(bad({ postalCode: "00123" }), msgs.postalCode);
+assert.equal(bad({ postalCode: "53000" }), msgs.postalCode);
+for (const cp of ["07001", "35001", "38001", "51001", "52001"]) assert.equal(bad({ postalCode: cp }), msgs.peninsulaOnly, cp);
+assert.equal(bad({ city: "" }), msgs.city);
+assert.equal(bad({ state: "" }), msgs.province);
+assert.equal(parseCustomer(null, msgs).ok, false);
+console.log("✓ datos del cliente: validación y envíos solo a la península");
+
+// Flujo completo: carrito -> pedido pendiente -> datos para el banco -> notificación del banco -> pagado
+const SITE = "https://aspasiaolive.es";
+const cartBody = { items: [{ slug: PICUAL, qty: 2 }], lang: "ca", accepted: true, customer: base };
+const stockBefore = await stockOf();
+
+const reject = async (body: unknown) => createCheckout(d, redsys, body, SITE);
+assert.equal((await reject({ ...cartBody, accepted: false })).status, 400);
+assert.equal((await reject({ ...cartBody, items: [] })).status, 400);
+assert.equal((await reject({ ...cartBody, items: [{ slug: "no-existe", qty: 1 }] })).status, 400);
+assert.equal((await reject({ ...cartBody, items: [{ slug: PICUAL, qty: 0 }] })).status, 400);
+assert.equal((await reject({ ...cartBody, items: [{ slug: PICUAL, qty: 1 }, { slug: PICUAL, qty: 1 }] })).status, 400);
+assert.equal((await reject({ ...cartBody, items: [{ slug: PICUAL, qty: 99999 }] })).status, 400);
+assert.equal((await reject({ ...cartBody, customer: { ...base, postalCode: "35001" } })).status, 400);
+assert.equal((await reject(null)).status, 400);
+const catalan = await reject({ ...cartBody, accepted: false });
+assert.equal((catalan.body as { error: string }).error, ca.api.termsRequired, "errores en el idioma del cliente");
+const noStockCart = { ...cartBody, items: [{ slug: PICUAL, qty: 20 }] };
+await db.update(schema.stock).set({ quantity: 3 }).where(eq(schema.stock.slug, PICUAL));
+assert.equal((await reject(noStockCart)).status, 409, "sin stock suficiente");
+await db.update(schema.stock).set({ quantity: stockBefore! }).where(eq(schema.stock.slug, PICUAL));
+assert.equal(await stockOf(), stockBefore, "rechazar un carrito no toca el stock");
+
+const created = await createCheckout(d, redsys, cartBody, SITE);
+assert.equal(created.status, 200);
+const payForm = (created.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys;
+const asked = JSON.parse(Buffer.from(payForm.fields.Ds_MerchantParameters, "base64").toString());
+assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1190 + 495), "el importe sale del catálogo del servidor");
+assert.equal(asked.DS_MERCHANT_CONSUMERLANGUAGE, "003");
+assert.equal(payForm.fields.Ds_Signature, referenceSignature(payForm.fields.Ds_MerchantParameters, asked.DS_MERCHANT_ORDER, redsys.secretKey));
+const refNumber = orderNumberFromRef(asked.DS_MERCHANT_ORDER)!;
+const [pending] = await db.select().from(orders).where(eq(orders.number, refNumber));
+assert.equal(pending.status, "pending");
+assert.equal(pending.email, "ana@example.com");
+assert.equal(pending.shipPostalCode, "23001");
+assert.equal(pending.locale, "ca");
+assert.equal(await stockOf(), stockBefore, "un pedido pendiente no descuenta stock");
+
+const sentBeforeBank = sent.length;
+const bank = (over: Record<string, string> = {}) =>
+  bankNotification({ Ds_Order: asked.DS_MERCHANT_ORDER, Ds_Amount: asked.DS_MERCHANT_AMOUNT, ...over });
+
+// Notificación manipulada o sin firma: no se paga
+assert.equal((await handleNotification(d, redsys, { ...bank(), signature: "x" }, issuer)).status, 400);
+assert.equal((await handleNotification(d, redsys, { version: "", merchantParameters: "", signature: "" }, issuer)).status, 400);
+// Pago denegado: sigue pendiente
+assert.equal((await handleNotification(d, redsys, bank({ Ds_Response: "0190" }), issuer)).status, 200);
+assert.equal((await db.select().from(orders).where(eq(orders.id, pending.id)))[0].status, "pending");
+assert.equal(sent.length, sentBeforeBank, "no se envían emails si no hay pago");
+// Operación desconocida (firmada): se ignora sin error
+assert.equal((await handleNotification(d, redsys, bankNotification({ Ds_Order: "000099999999" }), issuer)).status, 200);
+
+// Pago correcto
+assert.equal((await handleNotification(d, redsys, bank(), issuer)).status, 200);
+const [done] = await db.select().from(orders).where(eq(orders.id, pending.id));
+assert.equal(done.status, "paid");
+assert.equal(done.paymentRef, "654321");
+assert.equal(done.needsReview, false);
+assert.equal(await stockOf(), stockBefore! - 2, "el pago descuenta el stock");
+assert.ok(done.emailsSentAt, "emails enviados");
+assert.match(sent[sentBeforeBank].subject, /^Confirmació de la teva comanda/, "email en catalán");
+
+// El banco repite la notificación: no se descuenta ni se envía dos veces
+const sentAfterPay = sent.length;
+assert.equal((await handleNotification(d, redsys, bank(), issuer)).status, 200);
+assert.equal(await stockOf(), stockBefore! - 2);
+assert.equal(sent.length, sentAfterPay);
+
+// Importe cobrado distinto del esperado: se cobra pero queda a revisión
+const created2 = await createCheckout(d, redsys, { ...cartBody, lang: "es", items: [{ slug: PICUAL, qty: 1 }] }, SITE);
+const asked2 = JSON.parse(Buffer.from((created2.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys.fields.Ds_MerchantParameters, "base64").toString());
+assert.equal((await handleNotification(d, redsys, bankNotification({ Ds_Order: asked2.DS_MERCHANT_ORDER, Ds_Amount: "100" }), issuer)).status, 200);
+assert.equal((await db.select().from(orders).where(eq(orders.number, orderNumberFromRef(asked2.DS_MERCHANT_ORDER)!)))[0].needsReview, true);
+
+// Si falla el envío de emails, responde 500 (el banco puede reintentar) y el pago ya está registrado
+const created3 = await createCheckout(d, redsys, { ...cartBody, items: [{ slug: PICUAL, qty: 1 }] }, SITE);
+const asked3 = JSON.parse(Buffer.from((created3.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys.fields.Ds_MerchantParameters, "base64").toString());
+const notif3 = bankNotification({ Ds_Order: asked3.DS_MERCHANT_ORDER, Ds_Amount: asked3.DS_MERCHANT_AMOUNT });
+failNext = true;
+assert.equal((await handleNotification(d, redsys, notif3, issuer)).status, 500);
+failNext = false;
+assert.equal((await db.select().from(orders).where(eq(orders.number, orderNumberFromRef(asked3.DS_MERCHANT_ORDER)!)))[0].status, "paid");
+assert.equal((await handleNotification(d, redsys, notif3, issuer)).status, 200, "el reintento completa el envío");
+assert.ok((await db.select().from(orders).where(eq(orders.number, orderNumberFromRef(asked3.DS_MERCHANT_ORDER)!)))[0].emailsSentAt);
+console.log("✓ flujo completo: carrito -> pedido -> banco -> notificación -> pagado, emails y reintentos");
+
+console.log("\nTodas las comprobaciones pasaron.");
