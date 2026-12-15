@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
-import { CartLink } from "@/components/CartLink";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MainNav } from "@/components/MainNav";
+import { MiniCart, type MiniCartProduct } from "@/components/MiniCart";
 import { getDictionary, locales } from "@/lib/i18n";
 import { formatEUR } from "@/lib/money";
+import { localizeProduct, products } from "@/lib/products";
 import { FREE_SHIPPING_FROM_CENTS } from "@/lib/shipping";
 import { requireLang } from "@/lib/i18n/server";
 import { alternates, getSiteUrl } from "@/lib/seo";
@@ -55,6 +56,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const lang = await requireLang(params);
   const dict = getDictionary(lang);
   const f = dict.footer;
+  const miniProducts: MiniCartProduct[] = products.map((p) => {
+    const { slug, name, format, priceCents, weightGrams, images } = localizeProduct(p, lang);
+    const img = images[0];
+    return { slug, name, format, priceCents, weightGrams, image: img && { src: img.src, width: img.width, height: img.height } };
+  });
   // Anclas de la home: funcionan también desde otras páginas (/es/carrito -> /es#aceites).
   const navItems = [
     { href: `/${lang}#aceites`, label: dict.nav.products },
@@ -95,7 +101,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
               />
               <div className="flex items-center gap-4 sm:gap-5 md:ml-auto">
                 <LanguageSwitcher lang={lang} label={dict.nav.language} />
-                <CartLink lang={lang} label={dict.nav.cart} />
+                <MiniCart lang={lang} label={dict.nav.cart} t={{ ...dict.miniCart, ...dict.cart }} products={miniProducts} />
               </div>
             </div>
           </nav>

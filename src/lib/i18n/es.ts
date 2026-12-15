@@ -119,6 +119,20 @@ export const es = {
     origin: "Origen",
     variety: "Variedad",
   },
+  miniCart: {
+    openEmpty: "Abrir carrito (vacío)",
+    openOne: "Abrir carrito, 1 producto",
+    openMany: "Abrir carrito, {n} productos", // {n} se sustituye por la cantidad (no se pasan funciones a componentes cliente)
+    close: "Cerrar carrito",
+    added: "Añadido al carrito",
+    viewCart: "Ver carrito",
+    checkout: "Ver carrito y pagar",
+    keepShopping: "Seguir comprando",
+    remove: "Eliminar",
+    dismiss: "Cerrar aviso",
+    freeLeft: "Te faltan {amount} para el envío gratis",
+    freeDone: "¡Tienes el envío gratis!",
+  },
   cart: {
     title: "Tu carrito",
     empty: "Tu carrito está vacío.",

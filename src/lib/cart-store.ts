@@ -39,6 +39,16 @@ function write(items: CartItem[]) {
   listeners.forEach((l) => l());
 }
 
+// Aviso de "producto añadido" (lo usa el minicarrito para mostrar el cartel). No se dispara al quitar ni al cambiar cantidades.
+const addedListeners = new Set<(slug: string) => void>();
+
+export function onCartAdd(listener: (slug: string) => void) {
+  addedListeners.add(listener);
+  return () => {
+    addedListeners.delete(listener);
+  };
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   window.addEventListener("storage", listener); // cambios desde otra pestaña
@@ -64,6 +74,7 @@ export function useCart() {
             )
           : [...current, { slug, qty: Math.min(MAX_QTY, qty) }],
       );
+      addedListeners.forEach((l) => l(slug));
     },
     setQty(slug: string, qty: number) {
       const current = read();
