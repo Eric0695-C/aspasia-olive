@@ -6,11 +6,12 @@ import { requireAdmin } from "@/lib/admin/session";
 import { getDb } from "@/lib/db";
 import { getOrderDetail } from "@/lib/db/admin";
 import { formatInvoiceNumber } from "@/lib/db/invoices";
-import { markShippedAction } from "../../../actions";
+import { getEnviaConfig } from "@/lib/envia";
+import { createEnviaLabelAction, markShippedAction } from "../../../actions";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aviso?: string }>;
+  searchParams: Promise<{ aviso?: string; detalle?: string }>;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +24,16 @@ const AVISOS: Record<string, { text: string; tone: "ok" | "error" }> = {
   },
   "datos-invalidos": { text: "Indica el transportista y el número de seguimiento.", tone: "error" },
   "no-pagado": { text: "Solo se pueden enviar pedidos pagados.", tone: "error" },
+  "envia-no-configurado": { text: "Envia no está configurado (faltan variables ENVIA_*).", tone: "error" },
+  "ya-tiene-envio": {
+    text: "Este pedido ya tiene número de seguimiento: no se genera otra etiqueta para no pagarla dos veces.",
+    tone: "error",
+  },
+  "envia-error": { text: "Envia no pudo generar la etiqueta. No se ha cobrado nada ni se ha tocado el pedido.", tone: "error" },
+  "envia-sin-guardar": {
+    text: "La etiqueta SE HA GENERADO en Envia pero no se pudo guardar en el pedido. Búscala en el panel de Envia y usa «Marcar como enviado» con su seguimiento.",
+    tone: "error",
+  },
 };
 
 export default function OrderPage(props: Props) {
@@ -40,7 +51,9 @@ async function Order({ params, searchParams }: Props) {
   const data = await getOrderDetail(getDb(), id);
   if (!data) notFound();
   const { order, items, invoice } = data;
-  const aviso = AVISOS[(await searchParams).aviso ?? ""];
+  const query = await searchParams;
+  const aviso = AVISOS[query.aviso ?? ""];
+  const enviaReady = getEnviaConfig() !== null;
 
   const address = [
     order.name,
@@ -81,6 +94,7 @@ async function Order({ params, searchParams }: Props) {
           }`}
         >
           {aviso.text}
+          {query.aviso === "envia-error" && query.detalle ? ` Detalle: ${query.detalle}` : ""}
         </p>
       )}
 
@@ -134,6 +148,33 @@ async function Order({ params, searchParams }: Props) {
           )}
         </dl>
       </section>
+
+      {canShip && enviaReady && !order.trackingNumber && (
+        <section className="rounded-xl border border-black/10 bg-white p-4 text-sm">
+          <h2 className="mb-1 font-semibold">Etiqueta con Envia</h2>
+          <p className="mb-3 text-black/60">
+            Genera la etiqueta del transportista, guarda el seguimiento, marca el pedido como enviado y avisa al cliente.
+            Se cobra en tu cuenta de Envia.
+          </p>
+          <form action={createEnviaLabelAction}>
+            <input type="hidden" name="orderId" value={order.id} />
+            <button
+              type="submit"
+              className="rounded-full bg-olive-700 px-5 py-2 font-medium text-white transition hover:bg-olive-800"
+            >
+              Generar etiqueta y avisar al cliente
+            </button>
+          </form>
+        </section>
+      )}
+
+      {order.labelUrl && (
+        <p className="text-sm">
+          <a href={order.labelUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-olive-700 underline">
+            Ver / imprimir etiqueta (PDF)
+          </a>
+        </p>
+      )}
 
       {canShip ? (
         <section className="rounded-xl border border-black/10 bg-white p-4 text-sm">

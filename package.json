@@ -11,9 +11,12 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.mts",
     "db:smoke": "tsx scripts/smoke-db.mts",
-    "redsys:probar": "tsx --env-file=.env.local scripts/redsys-sandbox.mts"
+    "redsys:probar": "tsx --env-file=.env.local scripts/redsys-sandbox.mts",
+    "envia:probar": "tsx --env-file=.env.local scripts/envia-sandbox.mts"
   },
   "dependencies": {
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
     "pdf-lib": "^1.17.1",

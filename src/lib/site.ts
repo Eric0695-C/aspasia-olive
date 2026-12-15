@@ -26,6 +26,20 @@ export const BUSINESS = {
   domain: "aspasiaolive.es",
 } as const;
 
+/**
+ * Dirección desde la que se recoge/entrega el paquete al transportista (la que sale como remitente en la etiqueta).
+ * Mientras haya algún valor entre corchetes, el botón de generar etiqueta con Envia no funciona.
+ */
+export const SHIPPING_ORIGIN = {
+  name: "Aspasia Olive",
+  phone: "[TELÉFONO DE RECOGIDA]",
+  street: "[CALLE DE RECOGIDA]",
+  number: "[Nº]",
+  city: "[CIUDAD]",
+  /** 5 cifras: de aquí se deduce la provincia */
+  postalCode: "[CÓDIGO POSTAL]",
+} as const;
+
 export type Issuer = { legalName: string; taxId: string; address: string };
 
 const isPlaceholder = (v: string) => v.trim() === "" || v.includes("[");
@@ -37,4 +51,12 @@ export function getIssuer(business: Pick<Issuer, "legalName" | "taxId" | "addres
     throw new Error("Datos fiscales sin completar en src/lib/site.ts: no se pueden emitir facturas");
   }
   return { legalName, taxId, address };
+}
+
+/** Dirección de origen para etiquetas. Lanza si todavía hay datos sin completar. */
+export function getShippingOrigin(origin: Record<keyof typeof SHIPPING_ORIGIN, string> = SHIPPING_ORIGIN) {
+  if (Object.values(origin).some(isPlaceholder)) {
+    throw new Error("Dirección de recogida sin completar en SHIPPING_ORIGIN (src/lib/site.ts)");
+  }
+  return { ...origin };
 }

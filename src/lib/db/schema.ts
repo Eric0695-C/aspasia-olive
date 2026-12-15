@@ -61,6 +61,8 @@ export const orders = pgTable(
     shippedAt: timestamp("shipped_at", { withTimezone: true }),
     carrier: text("carrier"),
     trackingNumber: text("tracking_number"),
+    // PDF de la etiqueta cuando se generó con Envia (para poder reimprimirla).
+    labelUrl: text("label_url"),
   },
   (t) => [index("orders_status_idx").on(t.status)],
 );

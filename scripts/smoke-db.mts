@@ -23,6 +23,18 @@ import { splitVat } from "@/lib/tax";
 import { createCipheriv, createHmac } from "node:crypto";
 import { createCheckout } from "@/lib/checkout";
 import { parseCustomer } from "@/lib/customer";
+import {
+  buildEnviaConfig,
+  buildShipmentRequest,
+  destinationAddress,
+  EnviaError,
+  generateLabel,
+  normalizePhone,
+  originAddress,
+  provinceCode,
+  splitStreet,
+} from "@/lib/envia";
+import { markShipped } from "@/lib/db/admin";
 import { handleNotification } from "@/lib/redsys-notification";
 import {
   buildPaymentForm,
@@ -538,5 +550,70 @@ assert.equal((await db.select().from(orders).where(eq(orders.number, orderNumber
 assert.equal((await handleNotification(d, redsys, notif3, issuer)).status, 200, "el reintento completa el envío");
 assert.ok((await db.select().from(orders).where(eq(orders.number, orderNumberFromRef(asked3.DS_MERCHANT_ORDER)!)))[0].emailsSentAt);
 console.log("✓ flujo completo: carrito -> pedido -> banco -> notificación -> pagado, emails y reintentos");
+
+// --- Envia: direcciones, petición y respuesta del API (con fetch simulado) ---
+assert.equal(provinceCode("28001"), "M");
+assert.equal(provinceCode("08014"), "B");
+assert.equal(provinceCode("17001"), "GI");
+assert.equal(provinceCode("99999"), null);
+assert.equal(provinceCode("2800"), null);
+assert.deepEqual(splitStreet("Calle Mayor 12, 3º B"), { street: "Calle Mayor, 3º B", number: "12" });
+assert.deepEqual(splitStreet("Carrer de Mallorca, 45", "Puerta 2"), { street: "Carrer de Mallorca, Puerta 2", number: "45" });
+assert.deepEqual(splitStreet("Urbanización Los Pinos"), { street: "Urbanización Los Pinos", number: "S/N" });
+assert.equal(normalizePhone("600 11 22 33"), "+34600112233");
+assert.equal(normalizePhone("+34 600 112 233"), "+34600112233");
+
+const enviaCfg = buildEnviaConfig({ token: "t0k3n", env: "test", carrier: "seur", service: "estandar" });
+const enviaInput = {
+  origin: originAddress({ name: "Aspasia", phone: "972000000", street: "Camino", number: "1", city: "Sant Feliu", postalCode: "17220" }),
+  destination: destinationAddress({ name: "Ana Pérez", phone: "600112233", line1: "Calle Mayor 12, 3º B", city: "Madrid", postalCode: "28013" }),
+  weightGrams: 2150,
+  declaredValueCents: 2380,
+};
+const enviaReq = buildShipmentRequest(enviaInput, enviaCfg);
+assert.equal(enviaReq.origin.state, "GI");
+assert.equal(enviaReq.destination.state, "M");
+assert.equal(enviaReq.destination.number, "12");
+assert.equal(enviaReq.packages[0].weight, 2.2, "el peso se redondea hacia arriba a 100 g");
+assert.equal(enviaReq.packages[0].declaredValue, 23.8);
+assert.deepEqual(enviaReq.shipment, { type: 1, carrier: "seur", service: "estandar" });
+
+const realFetch = globalThis.fetch;
+let enviaCalls: { url: string; auth: string | null; body: unknown }[] = [];
+const fakeFetch = (payload: unknown, status = 200) =>
+  (async (url: string | URL | Request, init?: RequestInit) => {
+    enviaCalls.push({ url: String(url), auth: new Headers(init?.headers).get("authorization"), body: init?.body ? JSON.parse(String(init.body)) : null });
+    return new Response(typeof payload === "string" ? payload : JSON.stringify(payload), { status });
+  }) as typeof fetch;
+try {
+  globalThis.fetch = fakeFetch({ meta: "generate", data: [{ carrier: "seur", service: "estandar", trackingNumber: "ES123", label: "https://etiquetas/x.pdf", trackUrl: "https://seguir/ES123", totalPrice: 4.1, currency: "EUR" }] });
+  const label = await generateLabel(enviaCfg, enviaInput);
+  assert.equal(label.trackingNumber, "ES123");
+  assert.equal(label.labelUrl, "https://etiquetas/x.pdf");
+  assert.equal(enviaCalls[0].url, "https://api-test.envia.com/ship/generate/");
+  assert.equal(enviaCalls[0].auth, "Bearer t0k3n");
+
+  // Envia responde 200 con meta "error" en los fallos: tiene que lanzar.
+  globalThis.fetch = fakeFetch({ meta: "error", error: { code: 1101, message: "carrier no válido" } });
+  await assert.rejects(generateLabel(enviaCfg, enviaInput), (e: unknown) => e instanceof EnviaError && e.code === 1101);
+  // 401: texto plano, no JSON.
+  globalThis.fetch = fakeFetch("Authentication error.", 401);
+  await assert.rejects(generateLabel(enviaCfg, enviaInput), /ENVIA_API_KEY/);
+  // Respuesta sin seguimiento: no se da por buena.
+  globalThis.fetch = fakeFetch({ meta: "generate", data: [{ carrier: "seur" }] });
+  await assert.rejects(generateLabel(enviaCfg, enviaInput), /seguimiento/);
+} finally {
+  globalThis.fetch = realFetch;
+  enviaCalls = [];
+}
+
+// markShipped guarda la etiqueta y conserva la fecha de envío al corregir.
+const shipOrderId = (await db.select().from(orders).where(eq(orders.number, orderNumberFromRef(asked3.DS_MERCHANT_ORDER)!)))[0].id;
+const shippedRow = await markShipped(d, shipOrderId, { carrier: "SEUR", trackingNumber: "ES123", labelUrl: "https://etiquetas/x.pdf" });
+assert.equal(shippedRow?.labelUrl, "https://etiquetas/x.pdf");
+const reshipped = await markShipped(d, shipOrderId, { carrier: "SEUR", trackingNumber: "ES124" });
+assert.equal(reshipped?.labelUrl, "https://etiquetas/x.pdf", "corregir el seguimiento no borra la etiqueta");
+assert.equal(reshipped?.shippedAt?.getTime(), shippedRow?.shippedAt?.getTime());
+console.log("✓ envia: direcciones, petición, errores del API y guardado de la etiqueta");
 
 console.log("\nTodas las comprobaciones pasaron.");

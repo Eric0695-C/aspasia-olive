@@ -14,7 +14,7 @@ export const media = {
 
 /** Galería "Nuestro olivar". La primera es la grande. */
 export const gallery = [
-  { key: "hileras", src: "/images/g-hileras.jpg", width: 1600, height: 1201 },
+  { key: "estancia", src: "/images/g-casa.jpg", width: 1600, height: 1200 },
   { key: "olivos", src: "/images/g-olivos.jpg", width: 1200, height: 901 },
   { key: "roca", src: "/images/g-roca.jpg", width: 1200, height: 901 },
   { key: "rama", src: "/images/g-rama.jpg", width: 1000, height: 751 },

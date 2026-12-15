@@ -56,13 +56,14 @@ export async function setStock(db: Database, slug: string, quantity: number): Pr
 export async function markShipped(
   db: Database,
   orderId: string,
-  input: { carrier: string; trackingNumber: string },
+  input: { carrier: string; trackingNumber: string; labelUrl?: string },
 ) {
   const [row] = await db
     .update(orders)
     .set({
       carrier: input.carrier,
       trackingNumber: input.trackingNumber,
+      ...(input.labelUrl ? { labelUrl: input.labelUrl } : {}),
       shippedAt: sql`coalesce(${orders.shippedAt}, now())`,
     })
     .where(and(eq(orders.id, orderId), eq(orders.status, "paid")))

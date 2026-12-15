@@ -51,7 +51,7 @@ export const es = {
     galleryTitle: "Un paseo por la finca",
     galleryIntro: "Olivos jóvenes y viejos, hierba entre las hileras y el monte de fondo.",
     galleryAlt: {
-      hileras: "Hileras de olivos jóvenes entre pinos, con una montaña al fondo",
+      estancia: "La casa de la finca rodeada de césped y árboles jóvenes, con las montañas al fondo",
       olivos: "Olivos frondosos con un macizo rocoso detrás",
       roca: "Olivo en primer plano frente a un monte con una gran roca",
       rama: "Rama de olivo con las hojas en primer plano",

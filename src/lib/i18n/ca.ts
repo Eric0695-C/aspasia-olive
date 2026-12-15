@@ -50,7 +50,7 @@ export const ca: Dictionary = {
     galleryTitle: "Un passeig per la finca",
     galleryIntro: "Oliveres joves i velles, herba entre les fileres i el bosc al fons.",
     galleryAlt: {
-      hileras: "Fileres d'oliveres joves entre pins, amb una muntanya al fons",
+      estancia: "La casa de la finca envoltada de gespa i arbres joves, amb les muntanyes al fons",
       olivos: "Oliveres fràgues amb un massís rocós al darrere",
       roca: "Olivera en primer terme davant d'un bosc amb una gran roca",
       rama: "Branca d'olivera amb les fulles en primer terme",
