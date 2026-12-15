@@ -56,6 +56,16 @@ const ASPASIA_FOTOS: ProductImage[] = [
     },
   },
   {
+    // Foto del hero de la portada (el orden importa: la portada usa la 1.ª, la 2.ª y la 4.ª).
+    src: "/products/aspasia-olivas.jpg",
+    width: 960,
+    height: 1200,
+    alt: {
+      es: "Botella de aceite de oliva virgen extra Aspasia de 500 ml entre una rama de olivo con aceitunas negras y hierba en el olivar",
+      ca: "Ampolla d'oli d'oliva verge extra Aspasia de 500 ml entre una branca d'olivera amb olives negres i herba a l'oliverar",
+    },
+  },
+  {
     src: "/products/aspasia-campo.jpg",
     width: 1204,
     height: 1599,
@@ -126,12 +136,12 @@ export const products: Product[] = [
       es: "Aceite de oliva virgen extra de primera presión en frío. Intenso, con notas verdes de hierba y tomate.",
       ca: "Oli d'oliva verge extra de primera premsada en fred. Intens, amb notes verdes d'herba i tomàquet.",
     },
-    priceCents: 1190,
+    priceCents: 1200,
     weightGrams: 1000,
     initialStock: 120,
   },
   {
-    slug: "aove-arbequina-500ml",
+    slug: "aove-bag-in-box-2l",
     images: MAS_RIGAU_FOTOS,
     name: {
       es: "Aceite de oliva virgen extra Arbequina",
@@ -140,13 +150,13 @@ export const products: Product[] = [
     variety: "Arbequina",
     origin: { es: "Córdoba", ca: "Còrdova" },
     harvest: { es: "Campaña 2025/26", ca: "Collita 2025/26" },
-    format: "500 ml",
+    format: "Bag in box 2 L",
     description: {
-      es: "Aceite de oliva virgen extra suave y afrutado, con toques de almendra. Ideal para ensaladas y pescado.",
-      ca: "Oli d'oliva verge extra suau i fruitat, amb tocs d'ametlla. Ideal per a amanides i peix.",
+      es: "Aceite de oliva virgen extra suave y afrutado, con toques de almendra. Ideal para ensaladas y pescado. En caja bag in box de 2 litros con grifo dosificador.",
+      ca: "Oli d'oliva verge extra suau i fruitat, amb tocs d'ametlla. Ideal per a amanides i peix. En caixa bag in box de 2 litres amb aixeta dosificadora.",
     },
-    priceCents: 1090,
-    weightGrams: 1000,
+    priceCents: 3600,
+    weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)
     initialStock: 120,
   },
 ];

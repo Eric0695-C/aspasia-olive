@@ -4,8 +4,9 @@
 export type Media = { src: string; width: number; height: number };
 
 export const media = {
-  // Recorte 4:5 de la foto de la botella con ella centrada (la foto original la tiene a la izquierda).
-  heroBotella: { src: "/products/aspasia-hero.jpg", width: 1280, height: 1599 },
+  // Foto 4:5 de la botella entre las ramas de olivo con aceitunas (viene de una captura de 497×650 px: si hay
+  // un original de más resolución, conviene sustituirlo).
+  heroBotella: { src: "/products/aspasia-olivas.jpg", width: 960, height: 1200 },
   hero: { src: "/images/hero-hojas.jpg", width: 2000, height: 1502 },
   banner: { src: "/images/banner.jpg", width: 2000, height: 1502 },
   rama: { src: "/images/rama.jpg", width: 1600, height: 1201 },

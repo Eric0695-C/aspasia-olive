@@ -10,7 +10,7 @@ import { SHIPPING_PARCEL } from "@/lib/shipping";
 export type EnviaConfig = {
   token: string;
   env: "test" | "live";
-  /** Código de transportista de Envia en minúsculas (ej. "seur"). */
+  /** Código de transportista de Envia tal cual lo devuelve su API, respetando mayúsculas (ej. "seur", "correosExpress"). */
   carrier: string;
   /** Código de servicio de ese transportista. */
   service: string;
@@ -26,7 +26,7 @@ const HOSTS = {
 /** Configuración de Envia, o null si no está configurada del todo (entonces el panel sigue en modo manual). */
 export function getEnviaConfig(): EnviaConfig | null {
   const token = process.env.ENVIA_API_KEY?.trim();
-  const carrier = process.env.ENVIA_CARRIER?.trim().toLowerCase();
+  const carrier = process.env.ENVIA_CARRIER?.trim();
   const service = process.env.ENVIA_SERVICE?.trim();
   const envName = process.env.ENVIA_ENV?.trim() || "test";
   if (!token || !carrier || !service) return null;

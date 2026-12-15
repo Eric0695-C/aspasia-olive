@@ -327,10 +327,10 @@ assert.equal(await adminOrders.getOrderDetail(d, "00000000-0000-0000-0000-000000
 
 await adminOrders.setStock(d, PICUAL, 77);
 assert.equal(await stockOf(), 77);
-await adminOrders.setStock(d, "aove-arbequina-500ml", 5);
+await adminOrders.setStock(d, "aove-bag-in-box-2l", 5);
 const all = await adminOrders.getAllStock(d, products.map((p) => p.slug));
 assert.equal(all.get(PICUAL), 77);
-assert.equal(all.get("aove-arbequina-500ml"), 5);
+assert.equal(all.get("aove-bag-in-box-2l"), 5);
 console.log("✓ panel: listados, envío (corregible), detalle y stock");
 
 const { renderShippedEmail } = await import("@/lib/email-templates");
@@ -492,7 +492,7 @@ const created = await createCheckout(d, redsys, cartBody, SITE);
 assert.equal(created.status, 200);
 const payForm = (created.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys;
 const asked = JSON.parse(Buffer.from(payForm.fields.Ds_MerchantParameters, "base64").toString());
-assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1190 + 495), "el importe sale del catálogo del servidor");
+assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1200 + 495), "el importe sale del catálogo del servidor");
 assert.equal(asked.DS_MERCHANT_CONSUMERLANGUAGE, "003");
 assert.equal(payForm.fields.Ds_Signature, referenceSignature(payForm.fields.Ds_MerchantParameters, asked.DS_MERCHANT_ORDER, redsys.secretKey));
 const refNumber = orderNumberFromRef(asked.DS_MERCHANT_ORDER)!;

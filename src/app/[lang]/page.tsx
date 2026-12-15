@@ -8,10 +8,12 @@ import { gallery, media } from "@/lib/media";
 import { formatEUR } from "@/lib/money";
 import { localizeProduct, products } from "@/lib/products";
 
-/** "500 ml" -> 500. Devuelve null si el formato no está en ml (entonces no se muestra precio por litro). */
+/** "500 ml" -> 500, "Bag in box 2 L" -> 2000. Devuelve null si no acaba en ml/L (entonces no se muestra precio por litro). */
 function volumeMl(format: string): number | null {
-  const m = /^(\d+(?:[.,]\d+)?)\s*ml$/i.exec(format.trim());
-  return m ? Number(m[1].replace(",", ".")) : null;
+  const m = /(\d+(?:[.,]\d+)?)\s*(ml|l)$/i.exec(format.trim());
+  if (!m) return null;
+  const n = Number(m[1].replace(",", "."));
+  return m[2].toLowerCase() === "l" ? n * 1000 : n;
 }
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
@@ -22,7 +24,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   // La tarjeta usa la foto principal; el hero la segunda (si existe) para no repetir.
   const heroSource = list.find((p) => p.images.length > 0)?.images;
   const heroImage = heroSource?.[1] ?? heroSource?.[0];
-  const bottlePhoto = heroSource?.[2] ?? heroSource?.[0];
+  const bottlePhoto = heroSource?.[3] ?? heroSource?.[0];
 
   return (
     <div className="-my-10">
