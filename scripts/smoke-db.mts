@@ -353,6 +353,35 @@ assert.ok(!tokenIsValid(`${Number(expPart) + 99999}.${sigPart}`, KEY, t0 + 1000)
 assert.ok(!tokenIsValid(undefined, KEY) && !tokenIsValid("basura", KEY) && !tokenIsValid("1.2.3", KEY));
 console.log("✓ sesión de administrador: firma, caducidad y manipulación");
 
+// Interruptor del panel: apagado por defecto, aunque existan contraseña y secreto.
+{
+  const { adminEnabled, adminConfigured, passwordMatches } = await import("@/lib/admin/session");
+  const { proxy } = await import("@/proxy");
+  const { NextRequest } = await import("next/server");
+  const saved = { en: process.env.ADMIN_PANEL_ENABLED, pw: process.env.ADMIN_PASSWORD, sec: process.env.ADMIN_SESSION_SECRET };
+  process.env.ADMIN_PASSWORD = "contraseña-de-prueba";
+  process.env.ADMIN_SESSION_SECRET = "secreto-de-prueba-bastante-largo";
+  const admin = (path: string) => proxy(new NextRequest(`https://aspasiaolive.com${path}`, { headers: { host: "aspasiaolive.com" } }));
+  delete process.env.ADMIN_PANEL_ENABLED;
+  assert.ok(!adminEnabled() && !adminConfigured() && !passwordMatches("contraseña-de-prueba"), "panel apagado por defecto");
+  for (const flag of ["false", "0", "", "yes"]) {
+    process.env.ADMIN_PANEL_ENABLED = flag;
+    assert.ok(!adminEnabled(), `ADMIN_PANEL_ENABLED=${JSON.stringify(flag)} no lo activa`);
+  }
+  delete process.env.ADMIN_PANEL_ENABLED;
+  for (const path of ["/admin", "/admin/login", "/admin/stock", "/admin/pedidos/1"]) {
+    assert.equal(admin(path).status, 404, `${path} responde 404 con el panel apagado`);
+  }
+  assert.notEqual(admin("/es").status, 404, "la tienda sigue funcionando");
+  process.env.ADMIN_PANEL_ENABLED = "true";
+  assert.ok(adminEnabled() && adminConfigured() && passwordMatches("contraseña-de-prueba") && !passwordMatches("otra"), "activado: funciona");
+  assert.notEqual(admin("/admin/login").status, 404, "activado: /admin existe");
+  for (const [k, v] of [["ADMIN_PANEL_ENABLED", saved.en], ["ADMIN_PASSWORD", saved.pw], ["ADMIN_SESSION_SECRET", saved.sec]] as const) {
+    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+}
+console.log("✓ panel de administración desactivado por defecto (404) y reactivable con ADMIN_PANEL_ENABLED=true");
+
 // ---------------------------------------------------------------------------------------------
 // 12. Pasarela del banco (Redsys)
 // ---------------------------------------------------------------------------------------------

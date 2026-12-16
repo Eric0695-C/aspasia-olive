@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 
 // Sesión del administrador: una sola contraseña (ADMIN_PASSWORD) y una cookie firmada con HMAC
 // (ADMIN_SESSION_SECRET) que caduca. Sin ninguna de las dos variables NADIE puede entrar (falla cerrado).
+//
+// INTERRUPTOR GENERAL: el panel está DESACTIVADO salvo que ADMIN_PANEL_ENABLED="true". Desactivado, /admin responde 404
+// (src/proxy.ts) y además aquí nadie puede iniciar sesión ni ejecutar acciones, aunque existan las otras variables.
+// El código del panel se conserva para poder reactivarlo.
 
 const COOKIE = "admin_session";
 const MAX_AGE_SECONDS = 60 * 60 * 12; // 12 horas
@@ -22,14 +26,19 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-/** true si el administrador está configurado (hay contraseña y secreto). */
+/** true solo si el panel está activado a propósito (ADMIN_PANEL_ENABLED="true"). Por defecto, apagado. */
+export function adminEnabled(): boolean {
+  return process.env.ADMIN_PANEL_ENABLED?.trim().toLowerCase() === "true";
+}
+
+/** true si el panel está activado y configurado (hay contraseña y secreto). */
 export function adminConfigured(): boolean {
-  return !!process.env.ADMIN_PASSWORD && !!secret();
+  return adminEnabled() && !!process.env.ADMIN_PASSWORD && !!secret();
 }
 
 export function passwordMatches(input: string): boolean {
   const expected = process.env.ADMIN_PASSWORD;
-  if (!expected || !secret()) return false;
+  if (!adminEnabled() || !expected || !secret()) return false;
   return safeEqual(input, expected);
 }
 
@@ -49,6 +58,7 @@ export function tokenIsValid(token: string | undefined, key: string, nowMs = Dat
 
 export async function createAdminSession(): Promise<void> {
   const key = secret();
+  if (!adminEnabled()) throw new Error("El panel de administración está desactivado (ADMIN_PANEL_ENABLED)");
   if (!key) throw new Error("Falta ADMIN_SESSION_SECRET (mínimo 16 caracteres)");
   (await cookies()).set(COOKIE, makeToken(key), {
     httpOnly: true,
@@ -65,7 +75,7 @@ export async function destroyAdminSession(): Promise<void> {
 
 export async function isAdmin(): Promise<boolean> {
   const key = secret();
-  if (!key) return false;
+  if (!adminEnabled() || !key) return false;
   return tokenIsValid((await cookies()).get(COOKIE)?.value, key);
 }
 

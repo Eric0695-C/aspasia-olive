@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { adminEnabled } from "@/lib/admin/session";
 import { LOCALE_COOKIE, isLocale, locales, pickLocaleFromHeader } from "@/lib/i18n/config";
 
 // 1) Dominios alternativos -> dominio principal (aspasiaolive.es, www.aspasiaolive.com y www.aspasiaolive.es -> aspasiaolive.com), con redirección permanente.
@@ -21,7 +22,11 @@ export function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   // El panel de administración vive fuera de los idiomas (/admin, solo en español).
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return NextResponse.next();
+  // Está desactivado salvo que ADMIN_PANEL_ENABLED="true": entonces /admin ni siquiera existe (404).
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (!adminEnabled()) return new NextResponse("Not found", { status: 404, headers: { "X-Robots-Tag": "noindex" } });
+    return NextResponse.next();
+  }
 
   const hasLocale = locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
   if (hasLocale) return NextResponse.next();
