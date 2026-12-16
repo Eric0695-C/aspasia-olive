@@ -2,11 +2,11 @@ import { intlLocale, locales, type Locale } from "@/lib/i18n/config";
 
 /**
  * URL pública del sitio. Se toma de NEXT_PUBLIC_SITE_URL, que debe estar definida AL HACER EL BUILD
- * (las páginas se generan entonces). Sin la variable: en producción https://aspasiaolive.es y en
+ * (las páginas se generan entonces). Sin la variable: en producción https://aspasiaolive.com y en
  * desarrollo http://localhost:3000, para no publicar nunca un canonical apuntando a localhost.
  */
 export function getSiteUrl(): string {
-  const fallback = process.env.NODE_ENV === "production" ? "https://aspasiaolive.es" : "http://localhost:3000";
+  const fallback = process.env.NODE_ENV === "production" ? "https://aspasiaolive.com" : "http://localhost:3000";
   return (process.env.NEXT_PUBLIC_SITE_URL ?? fallback).replace(/\/$/, "");
 }
 

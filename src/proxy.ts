@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, isLocale, locales, pickLocaleFromHeader } from "@/lib/i18n/config";
 
-// 1) Dominios alternativos -> dominio principal (aspasiaolive.com y www -> aspasiaolive.es), con redirección permanente.
+// 1) Dominios alternativos -> dominio principal (aspasiaolive.es, www.aspasiaolive.com y www.aspasiaolive.es -> aspasiaolive.com), con redirección permanente.
 // 2) Rutas sin idioma (/, /carrito...) -> /es/... o /ca/... según la cookie de idioma o el navegador.
 // No se ejecuta sobre /api (la notificación del banco no debe redirigirse), _next ni archivos estáticos.
 
-const CANONICAL_HOST = "aspasiaolive.es";
-const ALIAS_HOSTS = new Set(["aspasiaolive.com", "www.aspasiaolive.com", "www.aspasiaolive.es"]);
+const CANONICAL_HOST = "aspasiaolive.com";
+const ALIAS_HOSTS = new Set(["www.aspasiaolive.com", "aspasiaolive.es", "www.aspasiaolive.es"]);
 
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();

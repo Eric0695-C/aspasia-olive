@@ -22,8 +22,8 @@ export const BUSINESS = {
   phone: "[TELÉFONO]",
   /** Solo para sociedades: datos del Registro Mercantil. Dejá "" si sos autónomo. */
   registry: "",
-  /** Dominio principal de la web (el .com redirige aquí), sin https:// */
-  domain: "aspasiaolive.es",
+  /** Dominio principal de la web (www y el .es redirigen aquí), sin https:// */
+  domain: "aspasiaolive.com",
 } as const;
 
 /**
