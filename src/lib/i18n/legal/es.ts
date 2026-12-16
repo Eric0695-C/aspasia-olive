@@ -277,7 +277,7 @@ export const legalEs: LegalSet = {
         type: "ul",
         items: [
           "**Ámbito:** actualmente solo España peninsular. No realizamos envíos a Baleares, Canarias, Ceuta, Melilla ni al extranjero.",
-          "**Gastos de envío:** {{shippingBase}} (más un suplemento en pedidos de más de 5 kg). El envío es gratuito a partir de {{freeFrom}}.",
+          "**Gastos de envío:** {{shippingBase}} (más un suplemento en pedidos de más de 5 kg).",
           "**Plazo de entrega:** [INDICAR PLAZO, p. ej. entre 24 y 72 horas laborables desde la confirmación del pedido]. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",
           "**Transportista:** [INDICAR]. Recibirás por correo el número de seguimiento cuando el pedido salga.",
           "**Entrega:** en la dirección que indiques. Si no hay nadie, el transportista dejará aviso o contactará contigo. Si el pedido no puede entregarse por causas que te sean imputables (dirección errónea, ausencia reiterada), podremos repercutirte los costes de un nuevo envío.",

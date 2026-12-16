@@ -22,13 +22,13 @@ export const ca: Dictionary = {
   home: {
     title: "Oli d'oliva verge extra",
     subtitle: "De la nostra finca a la teva taula. Primera premsada en fred.",
-    announcement: (freeFrom: string) => `Enviament gratuït en comandes a partir de ${freeFrom} · Lliurament a tota Espanya peninsular`,
+    announcement: "Directe del productor · Lliurament a tota Espanya peninsular",
     eyebrow: "Directe del productor",
     cta: "Veure els nostres olis",
     ctaSecondary: "La nostra història",
     trust: [
       { title: "Primera premsada en fred", text: "Oli verge extra, sense refinar ni barrejar." },
-      { title: "Enviament gratuït des de 50 €", text: "A tota Espanya peninsular." },
+      { title: "Enviament a tota Espanya peninsular", text: "Amb número de seguiment de la comanda." },
       { title: "14 dies de desistiment", text: "Pots desistir de la compra sense donar explicacions." },
       { title: "Pagament segur", text: "Amb targeta, a la passarel·la segura de Banc Sabadell." },
     ],
@@ -129,8 +129,6 @@ export const ca: Dictionary = {
     keepShopping: "Continuar comprant",
     remove: "Elimina",
     dismiss: "Tanca l'avís",
-    freeLeft: "Et falten {amount} per a l'enviament gratuït",
-    freeDone: "Tens l'enviament gratuït!",
   },
   cart: {
     title: "La teva cistella",

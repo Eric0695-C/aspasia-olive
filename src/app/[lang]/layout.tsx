@@ -6,9 +6,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MainNav } from "@/components/MainNav";
 import { MiniCart, type MiniCartProduct } from "@/components/MiniCart";
 import { getDictionary, locales } from "@/lib/i18n";
-import { formatEUR } from "@/lib/money";
 import { localizeProduct, products } from "@/lib/products";
-import { FREE_SHIPPING_FROM_CENTS } from "@/lib/shipping";
 import { requireLang } from "@/lib/i18n/server";
 import { alternates, getSiteUrl } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
@@ -77,7 +75,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     >
       <body className="min-h-full flex flex-col">
         <p className="bg-olive-900 px-4 py-2 text-center text-xs tracking-wide text-olive-100">
-          {dict.home.announcement(formatEUR(FREE_SHIPPING_FROM_CENTS, lang))}
+          {dict.home.announcement}
         </p>
         <header className="sticky top-0 z-40 border-b border-black/10 bg-background/90 backdrop-blur">
           <nav aria-label={dict.nav.main} className="relative mx-auto flex max-w-5xl items-center gap-3 px-6 py-3 sm:gap-6">

@@ -278,7 +278,7 @@ export const legalCa: LegalSet = {
         type: "ul",
         items: [
           "**Àmbit:** actualment només Espanya peninsular. No fem enviaments a les Illes Balears, Canàries, Ceuta, Melilla ni a l'estranger.",
-          "**Despeses d'enviament:** {{shippingBase}} (més un suplement en comandes de més de 5 kg). L'enviament és gratuït a partir de {{freeFrom}}.",
+          "**Despeses d'enviament:** {{shippingBase}} (més un suplement en comandes de més de 5 kg).",
           "**Termini de lliurament:** [INDICAR TERMINI, p. ex. entre 24 i 72 hores laborables des de la confirmació de la comanda]. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",
           "**Transportista:** [INDICAR]. Rebràs per correu el número de seguiment quan la comanda surti.",
           "**Lliurament:** a l'adreça que indiquis. Si no hi ha ningú, el transportista deixarà avís o es posarà en contacte amb tu. Si la comanda no es pot lliurar per causes que et siguin imputables (adreça errònia, absència reiterada), podrem repercutir-te els costos d'un nou enviament.",

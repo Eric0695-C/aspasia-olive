@@ -9,7 +9,7 @@ import { onCartAdd, useCart } from "@/lib/cart-store";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/es";
 import { formatEUR } from "@/lib/money";
-import { FREE_SHIPPING_FROM_CENTS, shippingCents } from "@/lib/shipping";
+import { shippingCents } from "@/lib/shipping";
 
 /** Lo mínimo de cada producto que necesita el minicarrito (así no se envía todo el catálogo al navegador). */
 export type MiniCartProduct = {
@@ -151,8 +151,6 @@ export function MiniCart({
   const subtotal = lines.reduce((n, l) => n + l.product.priceCents * l.qty, 0);
   const weight = lines.reduce((n, l) => n + l.product.weightGrams * l.qty, 0);
   const shipping = shippingCents(subtotal, weight);
-  const missingForFree = Math.max(0, FREE_SHIPPING_FROM_CENTS - subtotal);
-  const progress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_FROM_CENTS) * 100));
   const toastProduct = toast ? products.find((p) => p.slug === toast.slug) : undefined;
 
   function measure() {
@@ -318,14 +316,6 @@ export function MiniCart({
                 </ul>
 
                 <div className="space-y-3 border-t border-black/10 px-5 py-4">
-                  <div>
-                    <p className="text-xs text-black/70">
-                      {missingForFree > 0 ? t.freeLeft.replace("{amount}", money(missingForFree)) : t.freeDone}
-                    </p>
-                    <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/10">
-                      <div className="h-full rounded-full bg-gold-500 transition-[width]" style={{ width: `${progress}%` }} />
-                    </div>
-                  </div>
                   <dl className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <dt>{t.subtotal}</dt>

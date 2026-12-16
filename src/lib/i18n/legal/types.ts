@@ -1,6 +1,6 @@
 // Los textos legales son datos (no JSX) para poder tenerlos en varios idiomas con la misma estructura.
 // Sintaxis dentro de los textos:
-//   {{variable}}        -> datos del negocio (ver LegalPage: legalName, taxId, address, email, phone, registry, domain, siteName, shippingBase, freeFrom)
+//   {{variable}}        -> datos del negocio (ver LegalPage: legalName, taxId, address, email, phone, registry, domain, siteName, shippingBase)
 //   **negrita**
 //   `código`
 //   [texto](/ruta)      -> enlace interno; se le antepone el idioma (/es o /ca)

@@ -20,13 +20,13 @@ export const es = {
   home: {
     title: "Aceite de oliva virgen extra",
     subtitle: "De nuestra finca a tu mesa. Primera presión en frío.",
-    announcement: (freeFrom: string) => `Envío gratis en pedidos desde ${freeFrom} · Entrega en toda España peninsular`,
+    announcement: "Directo del productor · Entrega en toda España peninsular",
     eyebrow: "Directo del productor",
     cta: "Ver nuestros aceites",
     ctaSecondary: "Nuestra historia",
     trust: [
       { title: "Primera presión en frío", text: "Aceite virgen extra, sin refinar ni mezclar." },
-      { title: "Envío gratis desde 50 €", text: "A toda España peninsular." },
+      { title: "Envío a toda España peninsular", text: "Con número de seguimiento del pedido." },
       { title: "14 días de desistimiento", text: "Puedes desistir de tu compra sin dar explicaciones." },
       { title: "Pago seguro", text: "Con tarjeta, en la pasarela segura de Banco Sabadell." },
     ],
@@ -130,8 +130,6 @@ export const es = {
     keepShopping: "Seguir comprando",
     remove: "Eliminar",
     dismiss: "Cerrar aviso",
-    freeLeft: "Te faltan {amount} para el envío gratis",
-    freeDone: "¡Tienes el envío gratis!",
   },
   cart: {
     title: "Tu carrito",
