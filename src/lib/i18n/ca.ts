@@ -27,7 +27,6 @@ export const ca: Dictionary = {
     cta: "Veure els nostres olis",
     ctaSecondary: "La nostra història",
     trust: [
-      { title: "Primera premsada en fred", text: "Oli verge extra, sense refinar ni barrejar." },
       { title: "Enviament a tota Espanya peninsular", text: "Amb número de seguiment de la comanda." },
       { title: "14 dies de desistiment", text: "Pots desistir de la compra sense donar explicacions." },
       { title: "Pagament segur", text: "Amb targeta, a la passarel·la segura de Banc Sabadell." },
@@ -76,7 +75,7 @@ export const ca: Dictionary = {
         text: "L'oli reposa i es decanta abans de passar a vidre fosc, que el protegeix de la llum fins que l'obres a casa.",
       },
     ],
-    bannerQuote: "L'olivera no té pressa. Nosaltres tampoc.",
+    bannerQuote: "Cada gota guarda el sol de la nostra finca.",
     yearEyebrow: "L'any a l'oliverar",
     yearTitle: "Un cicle que no s'atura",
     yearIntro: "L'oliva d'avui es decideix mesos abans. Així és el calendari de l'oliverar.",

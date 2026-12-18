@@ -25,7 +25,6 @@ export const es = {
     cta: "Ver nuestros aceites",
     ctaSecondary: "Nuestra historia",
     trust: [
-      { title: "Primera presión en frío", text: "Aceite virgen extra, sin refinar ni mezclar." },
       { title: "Envío a toda España peninsular", text: "Con número de seguimiento del pedido." },
       { title: "14 días de desistimiento", text: "Puedes desistir de tu compra sin dar explicaciones." },
       { title: "Pago seguro", text: "Con tarjeta, en la pasarela segura de Banco Sabadell." },
@@ -77,7 +76,7 @@ export const es = {
         text: "El aceite reposa y se decanta antes de pasar a vidrio oscuro, que lo protege de la luz hasta que lo abres en casa.",
       },
     ],
-    bannerQuote: "El olivo no tiene prisa. Nosotros tampoco.",
+    bannerQuote: "Cada gota guarda el sol de nuestra finca.",
     yearEyebrow: "El año en el olivar",
     yearTitle: "Un ciclo que no se detiene",
     yearIntro: "La aceituna de hoy se decide meses antes. Así es el calendario del olivar.",

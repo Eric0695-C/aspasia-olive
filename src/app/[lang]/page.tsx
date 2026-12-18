@@ -16,6 +16,28 @@ function volumeMl(format: string): number | null {
   return m[2].toLowerCase() === "l" ? n * 1000 : n;
 }
 
+// Iconos de las garantías, en el mismo orden que home.trust del diccionario: envío, desistimiento, pago seguro.
+const TRUST_ICONS = [
+  // camión
+  <>
+    <path d="M3 6.5h10v9H3z" />
+    <path d="M13 9.5h4l3 3v3h-7z" />
+    <circle cx="7" cy="17" r="1.8" />
+    <circle cx="16.5" cy="17" r="1.8" />
+  </>,
+  // flecha de devolución
+  <>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  </>,
+  // candado
+  <>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    <path d="M12 15v2" />
+  </>,
+];
+
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const lang = await requireLang(params);
   const dict = getDictionary(lang);
@@ -125,11 +147,18 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       {/* Garantías */}
       <section className="full-bleed border-b border-black/10 bg-olive-50 py-8">
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {h.trust.map((t) => (
-            <li key={t.title}>
-              <p className="font-medium text-olive-800">{t.title}</p>
-              <p className="mt-1 text-sm text-black/60">{t.text}</p>
+        <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
+          {h.trust.map((t, i) => (
+            <li key={t.title} className="flex items-start gap-4">
+              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-olive-100 text-olive-700">
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  {TRUST_ICONS[i]}
+                </svg>
+              </span>
+              <div>
+                <p className="font-medium text-olive-800">{t.title}</p>
+                <p className="mt-1 text-sm text-black/60">{t.text}</p>
+              </div>
             </li>
           ))}
         </ul>
