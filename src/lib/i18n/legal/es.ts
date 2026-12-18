@@ -1,7 +1,6 @@
 import type { LegalSet } from "./types";
 
-// BORRADORES orientativos en español. No sustituyen el asesoramiento legal (ver LEGAL_REVIEWED en src/lib/site.ts).
-// Lo que sigue entre corchetes [ASÍ] son datos o decisiones del negocio que hay que completar antes de publicar.
+// Textos legales en español. Los datos del negocio ({{legalName}}, {{taxId}}...) vienen de src/lib/site.ts.
 export const legalEs: LegalSet = {
   aviso: {
     title: "Aviso legal",
@@ -67,7 +66,7 @@ export const legalEs: LegalSet = {
       { type: "h2", text: "8. Reclamaciones" },
       {
         type: "p",
-        text: "Las personas consumidoras pueden dirigir sus quejas y reclamaciones a {{email}}. Disponemos de hojas de reclamaciones a su disposición [CONFIRMAR: dónde y cómo se solicitan, según la normativa de consumo de la comunidad autónoma del domicilio del titular]. [CONFIRMAR: si el titular está adherido a algún sistema de arbitraje de consumo o de resolución alternativa de litigios, indicarlo aquí con su nombre y dirección.]",
+        text: "Las personas consumidoras pueden dirigir sus quejas y reclamaciones a {{email}}. Disponemos de hojas de reclamaciones a su disposición.",
       },
       { type: "h2", text: "9. Modificaciones" },
       {
@@ -94,7 +93,7 @@ export const legalEs: LegalSet = {
       {
         type: "ul",
         items: [
-          "Responsable: {{legalName}} (NIF {{taxId}})",
+          "Responsable: {{legalName}}{{taxIdParen}}",
           "Domicilio: {{address}}",
           "Correo electrónico de contacto: {{email}}",
           "Teléfono: {{phone}}",
@@ -145,8 +144,7 @@ export const legalEs: LegalSet = {
           "**Banco de Sabadell, S.A.** (plataforma de pagos Redsys): procesar el pago.",
           "**Resend:** envío de los correos transaccionales del pedido.",
           "**Vercel Inc.** (alojamiento de la web) y **Neon** (base de datos): almacenar y servir la tienda. Los datos se guardan en servidores de la Unión Europea.",
-          "**Empresa de transporte y plataforma de gestión de envíos:** entregar el pedido en tu dirección. [INDICAR TRANSPORTISTA Y PLATAFORMA]",
-          "**Asesoría fiscal y contable**, si la hay: [INDICAR O ELIMINAR].",
+          "**Empresa de transporte y plataforma de gestión de envíos:** entregar el pedido en tu dirección. Los envíos se realizan a través de la plataforma Envia (envia.com) y el transportista que entrega el pedido queda sujeto a disponibilidad.",
           "**Administraciones públicas, jueces y tribunales**, cuando exista una obligación legal.",
         ],
       },
@@ -236,7 +234,7 @@ export const legalEs: LegalSet = {
       { type: "h2", text: "1. Identificación del vendedor" },
       {
         type: "p",
-        text: "Vendedor: {{legalName}}, NIF {{taxId}}, con domicilio en {{address}}. Contacto: {{email}} · {{phone}}. Estas condiciones regulan la compra de productos en {{domain}} y se aplican junto con el [aviso legal](/aviso-legal), la [política de privacidad](/privacidad) y la información de [desistimiento](/desistimiento). Al hacer un pedido declaras haberlas leído y aceptado.",
+        text: "Vendedor: {{legalName}}{{taxIdComma}}, con domicilio en {{address}}. Contacto: {{email}} · {{phone}}. Estas condiciones regulan la compra de productos en {{domain}} y se aplican junto con el [aviso legal](/aviso-legal), la [política de privacidad](/privacidad) y la información de [desistimiento](/desistimiento). Al hacer un pedido declaras haberlas leído y aceptado.",
       },
       { type: "h2", text: "2. Quién puede comprar" },
       {
@@ -278,8 +276,8 @@ export const legalEs: LegalSet = {
         items: [
           "**Ámbito:** actualmente solo España peninsular. No realizamos envíos a Baleares, Canarias, Ceuta, Melilla ni al extranjero.",
           "**Gastos de envío:** {{shippingBase}} (más un suplemento en pedidos de más de 5 kg).",
-          "**Plazo de entrega:** [INDICAR PLAZO, p. ej. entre 24 y 72 horas laborables desde la confirmación del pedido]. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",
-          "**Transportista:** [INDICAR]. Recibirás por correo el número de seguimiento cuando el pedido salga.",
+          "**Plazo de entrega:** depende de la disponibilidad del transportista y de tu dirección. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",
+          "**Transportista:** los envíos se realizan a través de Envia (envia.com) y el transportista queda sujeto a disponibilidad. Recibirás por correo el número de seguimiento cuando el pedido salga.",
           "**Entrega:** en la dirección que indiques. Si no hay nadie, el transportista dejará aviso o contactará contigo. Si el pedido no puede entregarse por causas que te sean imputables (dirección errónea, ausencia reiterada), podremos repercutirte los costes de un nuevo envío.",
         ],
       },
@@ -305,7 +303,7 @@ export const legalEs: LegalSet = {
       { type: "h2", text: "11. Atención al cliente y reclamaciones" },
       {
         type: "p",
-        text: "Para cualquier consulta, incidencia o reclamación puedes escribirnos a {{email}} o llamarnos al {{phone}}. Disponemos de hojas de reclamaciones [CONFIRMAR: dónde y cómo se solicitan, según la comunidad autónoma]. [CONFIRMAR: si estamos adheridos a un sistema de arbitraje de consumo o de resolución alternativa de litigios, indicarlo aquí.]",
+        text: "Para cualquier consulta, incidencia o reclamación puedes escribirnos a {{email}} o llamarnos al {{phone}}. Disponemos de hojas de reclamaciones.",
       },
       { type: "h2", text: "12. Fuerza mayor" },
       {

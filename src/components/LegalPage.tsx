@@ -1,15 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getDictionary, type Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import { getLegalDoc, type LegalDocKey } from "@/lib/i18n/legal";
 import { formatEUR } from "@/lib/money";
 import { SHIPPING_BASE_CENTS } from "@/lib/shipping";
-import { BUSINESS, LEGAL_REVIEWED, SITE_NAME } from "@/lib/site";
+import { BUSINESS, SITE_NAME } from "@/lib/site";
 
 function variables(lang: Locale): Record<string, string> {
   return {
     legalName: BUSINESS.legalName,
     taxId: BUSINESS.taxId,
+    // Variantes para frases con NIF: salen vacías mientras no haya NIF (src/lib/site.ts).
+    taxIdParen: BUSINESS.taxId ? ` (NIF ${BUSINESS.taxId})` : "",
+    taxIdComma: BUSINESS.taxId ? `, NIF ${BUSINESS.taxId}` : "",
     address: BUSINESS.address,
     email: BUSINESS.email,
     phone: BUSINESS.phone,
@@ -40,18 +43,13 @@ function renderInline(text: string, lang: Locale, vars: Record<string, string>):
 
 export function LegalPage({ lang, doc }: { lang: Locale; doc: LegalDocKey }) {
   const { title, blocks } = getLegalDoc(lang, doc);
-  const t = getDictionary(lang).legal;
+
   const vars = variables(lang);
   const inline = (text: string) => renderInline(text, lang, vars);
 
   return (
     <article className="max-w-3xl space-y-3 text-sm leading-relaxed [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:mt-1 [&_ul]:list-disc [&_ul]:pl-6">
       <h1 className="text-2xl font-semibold">{title}</h1>
-      {!LEGAL_REVIEWED && (
-        <p className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-900">
-          <strong>{t.draftTitle}</strong> {t.draftText}
-        </p>
-      )}
       {blocks.map((block, i) => {
         switch (block.type) {
           case "h2":
@@ -62,8 +60,8 @@ export function LegalPage({ lang, doc }: { lang: Locale; doc: LegalDocKey }) {
             return (
               <ul key={i}>
                 {block.items
-                  // Una línea con {{registry}} solo se muestra si hay datos registrales (sociedades).
-                  .filter((item) => !item.includes("{{registry}}") || vars.registry)
+                  // Una línea con {{registry}} o {{taxId}} solo se muestra si hay datos registrales (sociedades) o NIF.
+                  .filter((item) => (!item.includes("{{registry}}") || vars.registry) && (!item.includes("{{taxId}}") || vars.taxId))
                   .map((item, j) => (
                     <li key={j}>{inline(item)}</li>
                   ))}

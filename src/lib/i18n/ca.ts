@@ -183,9 +183,6 @@ export const ca: Dictionary = {
     home: "Anar a l'inici",
   },
   legal: {
-    draftTitle: "ESBORRANY.",
-    draftText:
-      "Aquest text és una plantilla orientativa i no substitueix l'assessorament legal. Revisa'l i adapta'l al teu negoci abans de publicar la botiga, i completa les dades entre claudàtors a src/lib/site.ts.",
   },
   api: {
     badRequest: "Petició no vàlida",

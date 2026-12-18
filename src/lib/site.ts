@@ -1,25 +1,17 @@
 // Datos del negocio usados en la web, los textos legales, los emails y las facturas.
-// IMPORTANTE: reemplazá TODOS los valores entre corchetes por los datos reales.
-// Mientras haya alguno sin completar, no se emitirán facturas (ver getIssuer).
+// Mientras falte el NIF (taxId) no se emitirán facturas (ver getIssuer) y las páginas legales no lo muestran.
 
 export const SITE_NAME = "Aspasia Olive";
 
-/**
- * Los textos legales de /aviso-legal, /privacidad, /cookies, /condiciones y /desistimiento son
- * BORRADORES orientativos. Mientras esto sea false, cada página muestra un aviso de borrador.
- * Ponelo en true SOLO cuando un asesor legal los haya revisado y adaptado a tu negocio.
- */
-export const LEGAL_REVIEWED = false;
-
 export const BUSINESS = {
   /** Razón social o nombre y apellidos del autónomo */
-  legalName: "[RAZÓN SOCIAL]",
-  /** NIF/CIF */
-  taxId: "[NIF]",
+  legalName: "ASPASIA DE MILETO SL",
+  /** NIF/CIF. Vacío mientras no se tenga: al rellenarlo aparece en las páginas legales y se podrán emitir facturas. */
+  taxId: "",
   /** Domicilio fiscal completo */
-  address: "[DOMICILIO FISCAL, CP, CIUDAD, PROVINCIA]",
-  email: "[EMAIL DE CONTACTO]",
-  phone: "[TELÉFONO]",
+  address: "Rambla Arquitecte Joan Bordas, 33, 17220 Sant Feliu de Guíxols (Girona)",
+  email: "pedidos@aspasiaolive.com",
+  phone: "+34 607 25 23 52",
   /** Solo para sociedades: datos del Registro Mercantil. Dejá "" si sos autónomo. */
   registry: "",
   /** Dominio principal de la web (www y el .es redirigen aquí), sin https:// */
@@ -28,16 +20,16 @@ export const BUSINESS = {
 
 /**
  * Dirección desde la que se recoge/entrega el paquete al transportista (la que sale como remitente en la etiqueta).
- * Mientras haya algún valor entre corchetes, el botón de generar etiqueta con Envia no funciona.
+ * Si falta algún valor, no se puede generar la etiqueta con Envia.
  */
 export const SHIPPING_ORIGIN = {
   name: "Aspasia Olive",
-  phone: "[TELÉFONO DE RECOGIDA]",
-  street: "[CALLE DE RECOGIDA]",
-  number: "[Nº]",
-  city: "[CIUDAD]",
+  phone: "+34 607 25 23 52",
+  street: "Rambla Arquitecte Joan Bordas",
+  number: "33",
+  city: "Sant Feliu de Guíxols",
   /** 5 cifras: de aquí se deduce la provincia */
-  postalCode: "[CÓDIGO POSTAL]",
+  postalCode: "17220",
 } as const;
 
 export type Issuer = { legalName: string; taxId: string; address: string };

@@ -184,9 +184,6 @@ export const es = {
     home: "Ir al inicio",
   },
   legal: {
-    draftTitle: "BORRADOR.",
-    draftText:
-      "Este texto es una plantilla orientativa y no sustituye el asesoramiento legal. Revísalo y adáptalo a tu negocio antes de publicar la tienda, y completa los datos entre corchetes en src/lib/site.ts.",
   },
   // Mensajes de la API de pago (se muestran al cliente)
   api: {

@@ -1,8 +1,7 @@
 import type { LegalSet } from "./types";
 
-// BORRADORS orientatius en català (traducció de legalEs). No substitueixen l'assessorament legal (vegeu LEGAL_REVIEWED a src/lib/site.ts).
+// Textos legals en català (traducció de legalEs). Les dades del negoci ({{legalName}}, {{taxId}}...) vénen de src/lib/site.ts.
 // TODO: que una persona nativa i, si és possible, un assessor jurídic revisin aquests textos abans de publicar.
-// El que va entre claudàtors [AIXÍ] són dades o decisions del negoci que cal completar abans de publicar.
 export const legalCa: LegalSet = {
   aviso: {
     title: "Avís legal",
@@ -68,7 +67,7 @@ export const legalCa: LegalSet = {
       { type: "h2", text: "8. Reclamacions" },
       {
         type: "p",
-        text: "Les persones consumidores poden adreçar les queixes i reclamacions a {{email}}. Disposem de fulls de reclamació a la seva disposició [CONFIRMAR: on i com se sol·liciten, segons la normativa de consum de la comunitat autònoma del domicili del titular]. [CONFIRMAR: si el titular està adherit a algun sistema d'arbitratge de consum o de resolució alternativa de litigis, indicar-ho aquí amb el nom i l'adreça.]",
+        text: "Les persones consumidores poden adreçar les queixes i reclamacions a {{email}}. Disposem de fulls de reclamació a la seva disposició.",
       },
       { type: "h2", text: "9. Modificacions" },
       {
@@ -95,7 +94,7 @@ export const legalCa: LegalSet = {
       {
         type: "ul",
         items: [
-          "Responsable: {{legalName}} (NIF {{taxId}})",
+          "Responsable: {{legalName}}{{taxIdParen}}",
           "Domicili: {{address}}",
           "Correu electrònic de contacte: {{email}}",
           "Telèfon: {{phone}}",
@@ -146,8 +145,7 @@ export const legalCa: LegalSet = {
           "**Banco de Sabadell, S.A.** (plataforma de pagaments Redsys): processar el pagament.",
           "**Resend:** enviament dels correus transaccionals de la comanda.",
           "**Vercel Inc.** (allotjament del web) i **Neon** (base de dades): emmagatzemar i servir la botiga. Les dades es guarden en servidors de la Unió Europea.",
-          "**Empresa de transport i plataforma de gestió d'enviaments:** lliurar la comanda a la teva adreça. [INDICAR TRANSPORTISTA I PLATAFORMA]",
-          "**Assessoria fiscal i comptable**, si n'hi ha: [INDICAR O ELIMINAR].",
+          "**Empresa de transport i plataforma de gestió d'enviaments:** lliurar la comanda a la teva adreça. Els enviaments es fan a través de la plataforma Envia (envia.com) i el transportista que lliura la comanda queda subjecte a disponibilitat.",
           "**Administracions públiques, jutges i tribunals**, quan hi hagi una obligació legal.",
         ],
       },
@@ -237,7 +235,7 @@ export const legalCa: LegalSet = {
       { type: "h2", text: "1. Identificació del venedor" },
       {
         type: "p",
-        text: "Venedor: {{legalName}}, NIF {{taxId}}, amb domicili a {{address}}. Contacte: {{email}} · {{phone}}. Aquestes condicions regulen la compra de productes a {{domain}} i s'apliquen juntament amb l'[avís legal](/aviso-legal), la [política de privacitat](/privacidad) i la informació de [desistiment](/desistimiento). En fer una comanda declares haver-les llegit i acceptat.",
+        text: "Venedor: {{legalName}}{{taxIdComma}}, amb domicili a {{address}}. Contacte: {{email}} · {{phone}}. Aquestes condicions regulen la compra de productes a {{domain}} i s'apliquen juntament amb l'[avís legal](/aviso-legal), la [política de privacitat](/privacidad) i la informació de [desistiment](/desistimiento). En fer una comanda declares haver-les llegit i acceptat.",
       },
       { type: "h2", text: "2. Qui pot comprar" },
       {
@@ -279,8 +277,8 @@ export const legalCa: LegalSet = {
         items: [
           "**Àmbit:** actualment només Espanya peninsular. No fem enviaments a les Illes Balears, Canàries, Ceuta, Melilla ni a l'estranger.",
           "**Despeses d'enviament:** {{shippingBase}} (més un suplement en comandes de més de 5 kg).",
-          "**Termini de lliurament:** [INDICAR TERMINI, p. ex. entre 24 i 72 hores laborables des de la confirmació de la comanda]. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",
-          "**Transportista:** [INDICAR]. Rebràs per correu el número de seguiment quan la comanda surti.",
+          "**Termini de lliurament:** depèn de la disponibilitat del transportista i de la teva adreça. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",
+          "**Transportista:** els enviaments es fan a través d'Envia (envia.com) i el transportista queda subjecte a disponibilitat. Rebràs per correu el número de seguiment quan la comanda surti.",
           "**Lliurament:** a l'adreça que indiquis. Si no hi ha ningú, el transportista deixarà avís o es posarà en contacte amb tu. Si la comanda no es pot lliurar per causes que et siguin imputables (adreça errònia, absència reiterada), podrem repercutir-te els costos d'un nou enviament.",
         ],
       },
@@ -306,7 +304,7 @@ export const legalCa: LegalSet = {
       { type: "h2", text: "11. Atenció al client i reclamacions" },
       {
         type: "p",
-        text: "Per a qualsevol consulta, incidència o reclamació pots escriure'ns a {{email}} o trucar-nos al {{phone}}. Disposem de fulls de reclamació [CONFIRMAR: on i com se sol·liciten, segons la comunitat autònoma]. [CONFIRMAR: si estem adherits a un sistema d'arbitratge de consum o de resolució alternativa de litigis, indicar-ho aquí.]",
+        text: "Per a qualsevol consulta, incidència o reclamació pots escriure'ns a {{email}} o trucar-nos al {{phone}}. Disposem de fulls de reclamació.",
       },
       { type: "h2", text: "12. Força major" },
       {
