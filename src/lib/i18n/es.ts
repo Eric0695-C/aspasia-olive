@@ -30,7 +30,7 @@ export const es = {
       { title: "Pago seguro", text: "Con tarjeta, en la pasarela segura de Banco Sabadell." },
     ],
     productsTitle: "Nuestros aceites",
-    productsIntro: "Dos variedades, una cosecha. Elige según el carácter que busques.",
+    productsIntro: "El mismo aceite de nuestra finca en dos formatos. Elige el que mejor encaje en tu casa.",
     perLitre: (price: string) => `${price} / litro`,
     viewProduct: "Ver detalle",
     // TODO: texto provisional. Sustituir por la historia real del cliente (y quitar lo que no sea cierto: cosecha propia, embotellado, plazos).
@@ -116,7 +116,7 @@ export const es = {
     format: "Formato",
     harvest: "Cosecha",
     origin: "Origen",
-    variety: "Variedad",
+    variety: "Variedades",
   },
   miniCart: {
     openEmpty: "Abrir carrito (vacío)",

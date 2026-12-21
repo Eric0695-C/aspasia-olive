@@ -32,7 +32,7 @@ export const ca: Dictionary = {
       { title: "Pagament segur", text: "Amb targeta, a la passarel·la segura de Banc Sabadell." },
     ],
     productsTitle: "Els nostres olis",
-    productsIntro: "Dues varietats, una collita. Tria segons el caràcter que busquis.",
+    productsIntro: "El mateix oli de la nostra finca en dos formats. Tria el que millor s'adapti a casa teva.",
     perLitre: (price: string) => `${price} / litre`,
     viewProduct: "Veure detall",
     storyEyebrow: "La nostra història",
@@ -115,7 +115,7 @@ export const ca: Dictionary = {
     format: "Format",
     harvest: "Collita",
     origin: "Origen",
-    variety: "Varietat",
+    variety: "Varietats",
   },
   miniCart: {
     openEmpty: "Obre la cistella (buida)",

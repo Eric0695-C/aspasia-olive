@@ -118,23 +118,26 @@ const MAS_RIGAU_FOTOS: ProductImage[] = [
   },
 ];
 
+// Datos comunes a los dos formatos.
+const ORIGEN = { es: "Sant Feliu de Guíxols (Baix Empordà)", ca: "Sant Feliu de Guíxols (Baix Empordà)" };
+const COSECHA = { es: "Noviembre 2026", ca: "Novembre 2026" };
+
 export const products: Product[] = [
   {
     slug: "aove-picual-500ml",
-    // TODO: las fotos son de la botella real "Aspasia" (etiqueta en catalán, elaborada en Sant Feliu de Guíxols, Girona;
-    // la etiqueta no indica variedad). Los datos de abajo (Picual, Jaén, precio) siguen siendo de ejemplo: hay que ponerle los reales.
+    // Las fotos son de la botella real "Aspasia" (etiqueta en catalán, elaborada en Sant Feliu de Guíxols, Girona).
     images: ASPASIA_FOTOS,
     name: {
-      es: "Aceite de oliva virgen extra Picual",
-      ca: "Oli d'oliva verge extra Picual",
+      es: "Aceite de oliva virgen extra Aspasia",
+      ca: "Oli d'oliva verge extra Aspasia",
     },
-    variety: "Picual",
-    origin: { es: "Jaén", ca: "Jaén" },
-    harvest: { es: "Campaña 2025/26", ca: "Collita 2025/26" },
+    variety: "Manzanilla, Gordal, Picual",
+    origin: ORIGEN,
+    harvest: COSECHA,
     format: "500 ml",
     description: {
-      es: "Aceite de oliva virgen extra de primera presión en frío. Intenso, con notas verdes de hierba y tomate.",
-      ca: "Oli d'oliva verge extra de primera premsada en fred. Intens, amb notes verdes d'herba i tomàquet.",
+      es: "Aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca en Sant Feliu de Guíxols.",
+      ca: "Oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca a Sant Feliu de Guíxols.",
     },
     priceCents: 1200,
     weightGrams: 1000,
@@ -144,16 +147,16 @@ export const products: Product[] = [
     slug: "aove-bag-in-box-2l",
     images: MAS_RIGAU_FOTOS,
     name: {
-      es: "Aceite de oliva virgen extra Arbequina",
-      ca: "Oli d'oliva verge extra Arbequina",
+      es: "Aceite de oliva virgen extra Aspasia en bag in box",
+      ca: "Oli d'oliva verge extra Aspasia en bag in box",
     },
-    variety: "Arbequina",
-    origin: { es: "Córdoba", ca: "Còrdova" },
-    harvest: { es: "Campaña 2025/26", ca: "Collita 2025/26" },
+    variety: "Manzanilla, Gordal, Picual",
+    origin: ORIGEN,
+    harvest: COSECHA,
     format: "Bag in box 2 L",
     description: {
-      es: "Aceite de oliva virgen extra suave y afrutado, con toques de almendra. Ideal para ensaladas y pescado. En caja bag in box de 2 litros con grifo dosificador.",
-      ca: "Oli d'oliva verge extra suau i fruitat, amb tocs d'ametlla. Ideal per a amanides i peix. En caixa bag in box de 2 litres amb aixeta dosificadora.",
+      es: "El mismo aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca, en caja bag in box de 2 litros con grifo dosificador.",
+      ca: "El mateix oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca, en caixa bag in box de 2 litres amb aixeta dosificadora.",
     },
     priceCents: 3600,
     weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)

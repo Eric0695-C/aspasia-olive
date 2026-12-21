@@ -285,7 +285,7 @@ assert.equal(pickLocaleFromHeader("es;q=0.4,ca;q=0.9"), "ca", "gana la mayor pre
 assert.equal(pickLocaleFromHeader("en-US,en;q=0.9"), "es", "idiomas no soportados -> español");
 assert.equal(pickLocaleFromHeader(null), "es");
 assert.equal(formatEUR(1190, "ca"), formatEUR(1190, "es"));
-assert.equal(localizeProduct(products[0], "ca").name, "Oli d'oliva verge extra Picual");
+assert.equal(localizeProduct(products[0], "ca").name, "Oli d'oliva verge extra Aspasia");
 console.log("✓ detección de idioma y catálogo traducido");
 
 // Pedido en catalán: email y factura en catalán
