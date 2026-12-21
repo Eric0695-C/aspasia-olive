@@ -10,7 +10,7 @@ export const BUSINESS = {
   taxId: "",
   /** Domicilio fiscal completo */
   address: "Rambla Arquitecte Joan Bordas, 33, 17220 Sant Feliu de Guíxols (Girona)",
-  email: "pedidos@aspasiaolive.com",
+  email: "aspasia@aden.org",
   phone: "+34 607 25 23 52",
   /** Solo para sociedades: datos del Registro Mercantil. Dejá "" si sos autónomo. */
   registry: "",

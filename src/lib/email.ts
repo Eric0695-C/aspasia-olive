@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import type { RenderedEmail } from "./email-templates";
+import { BUSINESS } from "./site";
 
 let client: Resend | null = null;
 
@@ -39,6 +40,8 @@ export async function sendEmail(args: {
   const { error } = await resend.emails.send(
     {
       from,
+      // pedidos@aspasiaolive.com solo envía (no tiene buzón): las respuestas de los clientes van al correo de contacto.
+      replyTo: BUSINESS.email,
       to: args.to,
       subject: args.email.subject,
       html: args.email.html,
