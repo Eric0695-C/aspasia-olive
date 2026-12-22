@@ -1,13 +1,13 @@
 // Datos del negocio usados en la web, los textos legales, los emails y las facturas.
-// Mientras falte el NIF (taxId) no se emitirán facturas (ver getIssuer) y las páginas legales no lo muestran.
+// Si falta algún dato fiscal (taxId, domicilio…) no se emiten facturas (ver getIssuer) y las páginas legales omiten el NIF.
 
 export const SITE_NAME = "Aspasia Olive";
 
 export const BUSINESS = {
   /** Razón social o nombre y apellidos del autónomo */
   legalName: "ASPASIA DE MILETO SL",
-  /** NIF/CIF. Vacío mientras no se tenga: al rellenarlo aparece en las páginas legales y se podrán emitir facturas. */
-  taxId: "",
+  /** NIF/CIF de ASPASIA DE MILETO SL (Tarjeta de Identificación Fiscal). Aparece en las páginas legales y en las facturas. */
+  taxId: "B66188145",
   /** Domicilio fiscal completo */
   address: "Rambla Arquitecte Joan Bordas, 33, 17220 Sant Feliu de Guíxols (Girona)",
   email: "aspasia@aden.org",

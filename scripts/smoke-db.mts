@@ -241,8 +241,10 @@ assert.equal(pdfSafe("Łukasz García €"), "?ukasz García €");
 console.log("✓ PDF de factura generado");
 
 // 10. Con los datos fiscales sin completar no se factura
-assert.throws(() => getIssuer(), /Datos fiscales sin completar/);
-console.log("✓ no se factura con datos fiscales de ejemplo");
+assert.throws(() => getIssuer({ legalName: "Empresa SL", taxId: "", address: "Calle 1" }), /Datos fiscales sin completar/);
+assert.throws(() => getIssuer({ legalName: "Empresa SL", taxId: "[NIF]", address: "Calle 1" }), /Datos fiscales sin completar/);
+assert.match(getIssuer().taxId, /^[A-Z]\d{7}[A-Z0-9]$/, "los datos fiscales reales de site.ts están completos");
+console.log("✓ no se factura con datos fiscales vacíos o de ejemplo, y los reales están completos");
 
 // 11. Idiomas: español y catalán tienen la misma estructura y no se pierde ninguna variable ni enlace
 const shape = (v: unknown): unknown => {
