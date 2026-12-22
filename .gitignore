@@ -45,3 +45,6 @@ next-env.d.ts
 # originales pesados de imágenes (versiones optimizadas en public/images)
 /_originales/
 .neon
+
+.vercel
+.env*
