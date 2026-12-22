@@ -6,7 +6,7 @@ export const legalCa: LegalSet = {
   aviso: {
     title: "Avís legal",
     blocks: [
-      { type: "p", text: "Darrera actualització: 14 de desembre de 2026." },
+      { type: "p", text: "Darrera actualització: 22 de desembre de 2026." },
       { type: "h2", text: "1. Dades identificatives del titular" },
       {
         type: "p",
@@ -63,6 +63,10 @@ export const legalCa: LegalSet = {
       {
         type: "p",
         text: "El tractament de les dades personals s'explica a la [política de privacitat](/privacidad) i l'ús de galetes i d'emmagatzematge local, a la [política de galetes](/cookies).",
+      },
+      {
+        type: "p",
+        text: "**Informació sobre el pagament electrònic.** En virtut del compliment de la normativa EMVCo, MasterCard, VISA i la Directiva Europea PSD2, durant l'operació de pagament electrònic comunicarem informació referida a la connexió emprada a la sessió al banc emissor de la targeta per procedir a la validació de l'operació de pagament realitzada per l'usuari.",
       },
       { type: "h2", text: "8. Reclamacions" },
       {
@@ -231,7 +235,7 @@ export const legalCa: LegalSet = {
   condiciones: {
     title: "Condicions generals de venda",
     blocks: [
-      { type: "p", text: "Darrera actualització: 14 de desembre de 2026." },
+      { type: "p", text: "Darrera actualització: 22 de desembre de 2026." },
       { type: "h2", text: "1. Identificació del venedor" },
       {
         type: "p",
@@ -276,7 +280,10 @@ export const legalCa: LegalSet = {
         type: "ul",
         items: [
           "**Àmbit:** actualment només Espanya peninsular. No fem enviaments a les Illes Balears, Canàries, Ceuta, Melilla ni a l'estranger.",
-          "**Despeses d'enviament:** {{shippingBase}} (més un suplement en comandes de més de 5 kg).",
+          "**País d'enviament i devolució:** enviem des d'Espanya ({{address}}) i les devolucions es reben en aquesta mateixa adreça, a Espanya.",
+          "**Despeses d'enviament:** {{shippingBase}} per comanda fins a 5 kg, més {{shippingExtra}} per cada quilo addicional (o fracció) per sobre de 5 kg. Les despeses es mostren sempre desglossades al carret abans de pagar i estan incloses en el total que es carrega a la teva targeta. De moment no oferim enviament gratuït.",
+          "**Duanes, aranzels i impostos addicionals:** cap. Només venem amb lliurament a l'Espanya peninsular, per la qual cosa l'enviament no té tràmits duaners ni costos de duana; l'IVA ja està inclòs en els preus i en les despeses d'enviament.",
+          "**Costos de devolució:** consulta la pàgina de [desistiment i devolucions](/desistimiento).",
           "**Termini de lliurament:** depèn de la disponibilitat del transportista i de la teva adreça. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",
           "**Transportista:** els enviaments es fan a través d'Envia (envia.com) i el transportista queda subjecte a disponibilitat. Rebràs per correu el número de seguiment quan la comanda surti.",
           "**Lliurament:** a l'adreça que indiquis. Si no hi ha ningú, el transportista deixarà avís o es posarà en contacte amb tu. Si la comanda no es pot lliurar per causes que et siguin imputables (adreça errònia, absència reiterada), podrem repercutir-te els costos d'un nou enviament.",
@@ -332,7 +339,7 @@ export const legalCa: LegalSet = {
   desistimiento: {
     title: "Dret de desistiment i devolucions",
     blocks: [
-      { type: "p", text: "Darrera actualització: 14 de desembre de 2026." },
+      { type: "p", text: "Darrera actualització: 22 de desembre de 2026." },
       { type: "h2", text: "El teu dret" },
       {
         type: "p",
@@ -348,7 +355,9 @@ export const legalCa: LegalSet = {
         type: "ul",
         items: [
           "Ens has de tornar els béns sense demora indeguda i, en qualsevol cas, en un termini màxim de 14 dies naturals des que ens comuniquis la teva decisió.",
-          "**Els costos directes de devolució van a càrrec del consumidor.** Abans d'enviar-lo, escriu-nos perquè t'indiquem l'adreça i com fer-ho.",
+          "**Els costos directes de devolució van a càrrec del consumidor**, és a dir, el que et cobri el transportista o el servei postal que triïs per enviar-nos el producte. No cobrem cap import addicional (ni despeses de gestió, ni duanes, que no existeixen en enviaments dins d'Espanya). Abans d'enviar-lo, escriu-nos perquè t'indiquem com fer-ho.",
+          "**Adreça i país de devolució:** el producte es retorna a {{legalName}}, {{address}} (Espanya). Només acceptem devolucions enviades des de l'Espanya peninsular, que és l'únic àmbit en el qual venem.",
+          "Si el producte arriba danyat o no és conforme, **els costos de devolució i de reposició van a càrrec nostre** (vegeu més avall).",
           "Embala bé el producte (és de vidre o va en caixa amb aixeta) i conserva l'envàs original. Respons de la disminució de valor dels béns resultant d'una manipulació diferent de la necessària per comprovar-ne la naturalesa i el funcionament.",
         ],
       },

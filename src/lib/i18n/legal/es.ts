@@ -5,7 +5,7 @@ export const legalEs: LegalSet = {
   aviso: {
     title: "Aviso legal",
     blocks: [
-      { type: "p", text: "Última actualización: 14 de diciembre de 2026." },
+      { type: "p", text: "Última actualización: 22 de diciembre de 2026." },
       { type: "h2", text: "1. Datos identificativos del titular" },
       {
         type: "p",
@@ -62,6 +62,10 @@ export const legalEs: LegalSet = {
       {
         type: "p",
         text: "El tratamiento de los datos personales se explica en la [política de privacidad](/privacidad) y el uso de cookies y almacenamiento local, en la [política de cookies](/cookies).",
+      },
+      {
+        type: "p",
+        text: "**Información sobre el pago electrónico.** En virtud del cumplimiento de la normativa EMVCo, MasterCard, VISA y la Directiva Europea PSD2, durante la operación de pago electrónico comunicaremos información referida a la conexión empleada en la sesión al banco emisor de la tarjeta para proceder a la validación de la operación de pago realizada por el usuario.",
       },
       { type: "h2", text: "8. Reclamaciones" },
       {
@@ -230,7 +234,7 @@ export const legalEs: LegalSet = {
   condiciones: {
     title: "Condiciones generales de venta",
     blocks: [
-      { type: "p", text: "Última actualización: 14 de diciembre de 2026." },
+      { type: "p", text: "Última actualización: 22 de diciembre de 2026." },
       { type: "h2", text: "1. Identificación del vendedor" },
       {
         type: "p",
@@ -275,7 +279,10 @@ export const legalEs: LegalSet = {
         type: "ul",
         items: [
           "**Ámbito:** actualmente solo España peninsular. No realizamos envíos a Baleares, Canarias, Ceuta, Melilla ni al extranjero.",
-          "**Gastos de envío:** {{shippingBase}} (más un suplemento en pedidos de más de 5 kg).",
+          "**País de envío y devolución:** enviamos desde España ({{address}}) y las devoluciones se reciben en esa misma dirección, en España.",
+          "**Gastos de envío:** {{shippingBase}} por pedido hasta 5 kg, más {{shippingExtra}} por cada kilo adicional (o fracción) por encima de 5 kg. Los gastos se muestran siempre desglosados en el carrito antes de pagar y están incluidos en el total que se carga en tu tarjeta. De momento no ofrecemos envío gratuito.",
+          "**Aduanas, aranceles e impuestos adicionales:** ninguno. Solo vendemos con entrega en España peninsular, por lo que el envío no tiene trámites aduaneros ni costes de aduana; el IVA ya está incluido en los precios y en los gastos de envío.",
+          "**Costes de devolución:** consulta la página de [desistimiento y devoluciones](/desistimiento).",
           "**Plazo de entrega:** depende de la disponibilidad del transportista y de tu dirección. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",
           "**Transportista:** los envíos se realizan a través de Envia (envia.com) y el transportista queda sujeto a disponibilidad. Recibirás por correo el número de seguimiento cuando el pedido salga.",
           "**Entrega:** en la dirección que indiques. Si no hay nadie, el transportista dejará aviso o contactará contigo. Si el pedido no puede entregarse por causas que te sean imputables (dirección errónea, ausencia reiterada), podremos repercutirte los costes de un nuevo envío.",
@@ -331,7 +338,7 @@ export const legalEs: LegalSet = {
   desistimiento: {
     title: "Derecho de desistimiento y devoluciones",
     blocks: [
-      { type: "p", text: "Última actualización: 14 de diciembre de 2026." },
+      { type: "p", text: "Última actualización: 22 de diciembre de 2026." },
       { type: "h2", text: "Tu derecho" },
       {
         type: "p",
@@ -347,7 +354,9 @@ export const legalEs: LegalSet = {
         type: "ul",
         items: [
           "Debes devolvernos los bienes sin demora indebida y, en cualquier caso, en un plazo máximo de 14 días naturales desde que nos comuniques tu decisión.",
-          "**Los costes directos de devolución corren a cargo del consumidor.** Antes de enviarlo, escríbenos para indicarte la dirección y cómo hacerlo.",
+          "**Los costes directos de devolución corren a cargo del consumidor**, es decir, lo que te cobre el transportista o el servicio postal que elijas para enviarnos el producto. No cobramos ningún importe adicional (ni gastos de gestión, ni aduanas, que no existen en envíos dentro de España). Antes de enviarlo, escríbenos para indicarte cómo hacerlo.",
+          "**Dirección y país de devolución:** el producto se devuelve a {{legalName}}, {{address}} (España). Solo aceptamos devoluciones enviadas desde España peninsular, que es el único ámbito en el que vendemos.",
+          "Si el producto llega dañado o no es conforme, **los costes de devolución y de reposición corren a nuestro cargo** (ver más abajo).",
           "Embala bien el producto (es de vidrio o va en caja con grifo) y conserva el envase original. Respondes de la disminución de valor de los bienes resultante de una manipulación distinta a la necesaria para comprobar su naturaleza y funcionamiento.",
         ],
       },
