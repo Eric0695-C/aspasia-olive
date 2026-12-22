@@ -50,26 +50,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <div className="-my-10">
-      {/* Hero */}
-      <section className="full-bleed relative isolate overflow-hidden bg-olive-900 py-20 text-olive-50 sm:py-28">
-        {/* Textura: hojas de olivo de la finca, bajo un degradado verde que protege el texto */}
+      {/* Hero: fondo claro con el olivar dibujado a línea (verde oliva) en la parte baja */}
+      <section className="full-bleed relative isolate overflow-hidden bg-[#f6efdd] pb-20 pt-14 text-olive-900 sm:pb-[4vw] sm:pt-20">
         <Image
-          src={media.hero.src}
-          width={media.hero.width}
-          height={media.hero.height}
+          src="/images/olivar-linea-gris.webp"
+          width={3045}
+          height={443}
           alt=""
           aria-hidden
           sizes="100vw"
-          loading="eager"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_40%]"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-linear-to-b from-olive-900/90 to-olive-900/80 sm:bg-linear-to-r sm:from-olive-900 sm:via-olive-900/85 sm:to-olive-900/30"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-t from-olive-900/80 to-transparent"
+          className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full origin-top object-cover object-bottom opacity-50 [mask-image:linear-gradient(to_bottom,transparent_16%,black_46%)] sm:h-auto sm:scale-[1.14] sm:object-fill"
         />
         <div className="grid items-center gap-14 sm:grid-cols-[1.2fr_1fr]">
           <div>
@@ -80,24 +70,24 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               alt=""
               aria-hidden
               sizes="120px"
-              className="mb-6 h-20 w-auto drop-shadow-[0_4px_18px_rgba(0,0,0,0.4)]"
+              className="mb-6 h-20 w-auto"
             />
-            <p className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.2em] text-gold-400">
-              <span aria-hidden className="h-px w-8 bg-gold-400/70" />
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-500">
+              <span aria-hidden className="h-px w-8 bg-gold-500/70" />
               {h.eyebrow}
             </p>
             <h1 className="mt-4 font-display text-4xl leading-tight sm:text-6xl">{h.title}</h1>
-            <p className="mt-5 max-w-md text-lg text-olive-100/85">{h.subtitle}</p>
+            <p className="mt-5 max-w-md text-lg text-olive-800/85">{h.subtitle}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="#aceites"
-                className="rounded-full bg-gold-400 px-6 py-3 text-sm font-semibold text-olive-900 shadow-lg shadow-black/20 transition hover:bg-gold-500"
+                className="rounded-full bg-olive-900 px-6 py-3 text-sm font-semibold text-olive-50 shadow-lg shadow-olive-900/20 transition hover:bg-olive-700"
               >
                 {h.cta}
               </a>
               <a
                 href="#historia"
-                className="rounded-full border border-olive-100/30 bg-olive-900/30 px-6 py-3 text-sm font-medium backdrop-blur-sm transition hover:bg-olive-100/10"
+                className="rounded-full border border-olive-900/40 bg-[#f6efdd] px-6 py-3 text-sm font-medium transition hover:bg-[#ece3c9]"
               >
                 {h.ctaSecondary}
               </a>
@@ -105,26 +95,22 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
           {heroImage ? (
             <div className="relative mx-auto w-full max-w-sm">
-              {/* Resplandor cálido y marco dorado desplazado: integran la foto con el fondo */}
+              {/* Disco dorado detrás de la botella (recortada, sin fondo) */}
               <div
                 aria-hidden
-                className="absolute -inset-10 -z-10 rounded-full bg-gold-400/20 blur-3xl"
-              />
-              <div
-                aria-hidden
-                className="absolute inset-0 translate-x-4 translate-y-4 rounded-t-full rounded-b-3xl border border-gold-400/50"
+                className="absolute inset-x-[6%] top-[12%] -z-10 aspect-square rounded-full bg-[#dcc88f]"
               />
               <Image
-                src={media.heroBotella.src}
-                width={media.heroBotella.width}
-                height={media.heroBotella.height}
+                src="/images/botella-hero.webp"
+                width={1000}
+                height={1250}
                 alt={heroImage.alt}
                 preload
                 sizes="(min-width: 640px) 400px, 90vw"
-                className="relative aspect-[4/5] w-full rounded-t-full rounded-b-3xl object-cover object-center shadow-2xl shadow-black/50 ring-1 ring-gold-400/40"
+                className="relative w-full drop-shadow-[0_24px_28px_rgba(34,56,0,0.28)]"
               />
-              <div className="absolute -bottom-6 -left-4 flex h-28 w-28 flex-col items-center justify-center rounded-full bg-gold-400 text-center text-olive-900 shadow-xl ring-4 ring-olive-900 sm:-left-8">
-                <span className="font-display text-2xl leading-none">{list[0].format}</span>
+              <div className="absolute -bottom-6 -right-4 z-20 flex h-28 w-28 flex-col items-center justify-center rounded-full bg-olive-900 text-center text-olive-50 shadow-xl ring-4 ring-[#f6efdd] sm:-right-8">
+                <span className="font-display text-2xl leading-none text-gold-400">{list[0].format}</span>
                 <span className="mt-1.5 max-w-[5.5rem] text-[10px] font-semibold uppercase leading-tight tracking-wider">
                   {list[0].harvest}
                 </span>
