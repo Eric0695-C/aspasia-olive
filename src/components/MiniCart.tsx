@@ -259,7 +259,7 @@ export function MiniCart({
             </div>
 
             {lines.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-8 text-center">
                 <p className="text-black/70">{t.empty}</p>
                 <button
                   type="button"
