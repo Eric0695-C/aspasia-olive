@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { AddToCartButton } from "@/components/AddToCartButton";
+import { StockBuy } from "@/components/StockBuy";
 import { OliveBottle } from "@/components/OliveBottle";
 import { getDictionary, locales } from "@/lib/i18n";
 import { requireLang } from "@/lib/i18n/server";
@@ -100,7 +100,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
         </dl>
         <p className="text-2xl font-semibold">{formatEUR(product.priceCents, lang)}</p>
         <p className="text-xs text-black/50">{dict.common.vatIncluded}</p>
-        <AddToCartButton slug={product.slug} label={dict.common.addToCart} />
+        <StockBuy slug={product.slug} lang={lang} />
       </div>
     </article>
   );

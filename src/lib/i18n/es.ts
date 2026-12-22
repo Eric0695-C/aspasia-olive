@@ -113,6 +113,10 @@ export const es = {
   common: {
     vatIncluded: "IVA incluido",
     addToCart: "Añadir al carrito",
+    inStock: "En stock",
+    lowStockOne: "Queda 1 unidad",
+    lowStock: "Quedan {n} unidades", // {n} se sustituye por las unidades disponibles
+    soldOut: "Agotado",
     format: "Formato",
     harvest: "Cosecha",
     origin: "Origen",

@@ -13,7 +13,8 @@
     "db:smoke": "tsx scripts/smoke-db.mts",
     "redsys:probar": "tsx --env-file=.env.local scripts/redsys-sandbox.mts",
     "envia:probar": "tsx --env-file=.env.local scripts/envia-sandbox.mts",
-    "pedidos": "tsx --env-file=.env.local scripts/pedidos.mts"
+    "pedidos": "tsx --env-file=.env.local scripts/pedidos.mts",
+    "panel": "tsx --env-file=.env.local scripts/panel.mts"
   },
   "dependencies": {
     "@neon/config": "^1.14.22",

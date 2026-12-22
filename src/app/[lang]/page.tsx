@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AddToCartButton } from "@/components/AddToCartButton";
+import { StockBuy } from "@/components/StockBuy";
 import { OliveBottle } from "@/components/OliveBottle";
 import { getDictionary } from "@/lib/i18n";
 import { requireLang } from "@/lib/i18n/server";
@@ -201,7 +201,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                         {ml ? ` · ${h.perLitre(formatEUR(Math.round((p.priceCents * 1000) / ml), lang))}` : ""}
                       </p>
                     </div>
-                    <AddToCartButton slug={p.slug} label={dict.common.addToCart} />
+                    <StockBuy slug={p.slug} lang={lang} align="end" />
                   </div>
                 </div>
               </li>

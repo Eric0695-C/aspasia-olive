@@ -36,6 +36,7 @@ import {
 } from "@/lib/envia";
 import { markShipped } from "@/lib/db/admin";
 import { notifyShipped, shipmentInputForOrder } from "@/lib/fulfillment";
+import { stockDisplay } from "@/lib/stock-label";
 import { handleNotification } from "@/lib/redsys-notification";
 import {
   buildPaymentForm,
@@ -676,6 +677,122 @@ console.log("✓ envia: direcciones, petición, errores del API y guardado de la
   assert.notEqual(mails[0].key, mails[1].key, "corregir el seguimiento reenvía con otra clave de idempotencia");
   assert.equal(await notifyShipped(d, "00000000-0000-4000-8000-000000000000", "X", "Y"), true, "pedido inexistente: no hay a quién avisar");
   console.log("✓ envío: peso, valor declarado, origen y aviso al cliente");
+}
+
+// Textos de stock de la tienda: en stock, pocas unidades, agotado y sin datos.
+for (const dict of [es, ca]) {
+  const t = dict.common;
+  assert.deepEqual(stockDisplay(120, t), { text: t.inStock, tone: "ok", soldOut: false });
+  assert.deepEqual(stockDisplay(10, t), { text: t.lowStock.replace("{n}", "10"), tone: "low", soldOut: false });
+  assert.deepEqual(stockDisplay(1, t), { text: t.lowStockOne, tone: "low", soldOut: false });
+  assert.deepEqual(stockDisplay(0, t), { text: t.soldOut, tone: "soldOut", soldOut: true });
+  assert.equal(stockDisplay(-2, t).soldOut, true, "stock negativo = agotado");
+  assert.deepEqual(stockDisplay(undefined, t), { text: null, tone: "ok", soldOut: false }, "sin datos: no bloquea la compra");
+  assert.ok(t.lowStock.includes("{n}"));
+}
+console.log("✓ tienda: textos de stock (en stock, pocas unidades, agotado)");
+
+// Mini panel local (src/lib/panel.ts): seguridad del servidor local y acciones sobre pedidos y stock.
+{
+  const { handlePanel } = await import("@/lib/panel");
+  const ctx = { db: d, csrf: "tok", hosts: ["127.0.0.1:4100"] };
+  const call = (path: string, init: { method?: string; host?: string; origin?: string; form?: Record<string, string> } = {}) => {
+    const headers = new Headers({ host: init.host ?? "127.0.0.1:4100" });
+    if (init.origin) headers.set("origin", init.origin);
+    return handlePanel(
+      new Request(`http://127.0.0.1:4100${path}`, {
+        method: init.method ?? (init.form ? "POST" : "GET"),
+        headers,
+        body: init.form ? new URLSearchParams(init.form) : undefined,
+      }),
+      ctx,
+    );
+  };
+  const post = (path: string, form: Record<string, string>) => call(path, { form: { t: "tok", ...form } });
+  const where = (r: Response) => decodeURIComponent(r.headers.get("location") ?? "");
+
+  const mk = async (name: string) => {
+    const oid = await create({ items: [item(1)], subtotalCents: 1190, shippingCents: 495, customer: { ...customer, name } });
+    await markOrderPaid(d, oid, paid(1685));
+    const row = (await db.select().from(orders).where(eq(orders.id, oid)))[0];
+    return { oid, number: row.number };
+  };
+  const a = await mk("<b>Ana</b> Pérez");
+  const b = await mk("Beatriz Gil");
+
+  // Seguridad: host ajeno, método no permitido, POST sin token o desde otro origen.
+  assert.equal((await call("/", { host: "evil.example:4100" })).status, 403, "host ajeno (DNS rebinding)");
+  assert.equal((await call("/", { method: "PUT" })).status, 405);
+  assert.equal((await call(`/pedido/${a.number}/enviado`, { form: { carrier: "GLS", tracking: "X" } })).status, 403, "sin token");
+  assert.equal((await call(`/pedido/${a.number}/enviado`, { form: { t: "tok", carrier: "GLS", tracking: "X" }, origin: "http://evil.example" })).status, 403, "otro origen");
+  assert.equal((await call("/nada")).status, 404);
+
+  // Listado y detalle: salen los pedidos y los datos del cliente van escapados.
+  const home = await (await call("/")).text();
+  assert.ok(home.includes(`#${a.number}`) && home.includes(`#${b.number}`));
+  assert.ok(!home.includes("<b>Ana"), "el nombre del cliente no se inyecta como HTML");
+  assert.ok(home.includes("&lt;b&gt;Ana"));
+  const detail = await (await call(`/pedido/${a.number}`)).text();
+  assert.ok(detail.includes("Generar etiqueta") || detail.includes("no está configurado"));
+  assert.equal((await call("/pedido/99999999")).status, 200, "pedido inexistente: página de aviso");
+
+  // Stock.
+  assert.match(where(await post("/stock", { slug: "aove-picual-500ml", quantity: "-3" })), /error=/);
+  assert.match(where(await post("/stock", { slug: "no-existe", quantity: "3" })), /error=/);
+  assert.match(where(await post("/stock", { slug: "aove-picual-500ml", quantity: "77" })), /ok=/);
+  assert.equal((await getStock(d, ["aove-picual-500ml"])).get("aove-picual-500ml"), 77);
+
+  // Sin Envia configurado no se genera etiqueta.
+  delete process.env.ENVIA_API_KEY;
+  assert.match(where(await post(`/pedido/${a.number}/etiqueta`, {})), /Envia no está configurado/);
+
+  // Marcado manual + aviso por email (Resend simulado).
+  const mails: string[] = [];
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = String(url);
+    if (u.includes("envia.com")) {
+      return new Response(
+        JSON.stringify(u.includes("/ship/rate/") ? { meta: "rate", data: [{ totalPrice: 5.2, currency: "EUR" }] } : { meta: "generate", data: [{ carrier: "correosExpress", trackingNumber: "TRK9", label: "https://l/x.pdf" }] }),
+        { status: 200 },
+      );
+    }
+    mails.push(String(init?.body));
+    return new Response(JSON.stringify({ id: "m" }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const manual = await post(`/pedido/${a.number}/enviado`, { carrier: "GLS", tracking: "ZZ1", notify: "1" });
+    assert.match(where(manual), /ok=Marcado como enviado \(GLS ZZ1\)\. Cliente avisado/);
+    const shippedA = (await db.select().from(orders).where(eq(orders.id, a.oid)))[0];
+    assert.equal(shippedA.trackingNumber, "ZZ1");
+    assert.equal(mails.length, 1);
+    assert.match(where(await post(`/pedido/${a.number}/enviado`, { carrier: "", tracking: "ZZ1" })), /error=/);
+    assert.match(await (await call("/?filtro=enviados")).text(), new RegExp(`#${a.number}`));
+
+    // Etiqueta de Envia: presupuesto, generación, y no se repite.
+    process.env.ENVIA_API_KEY = "k";
+    process.env.ENVIA_ENV = "test";
+    process.env.ENVIA_CARRIER = "correosExpress";
+    process.env.ENVIA_SERVICE = "epaq_24";
+    assert.match(where(await post(`/pedido/${b.number}/simular`, {})), /ok=Coste del envío según Envia: 5\.2 EUR/);
+    assert.equal((await db.select().from(orders).where(eq(orders.id, b.oid)))[0].trackingNumber, null, "simular no envía");
+    assert.match(where(await post(`/pedido/${b.number}/etiqueta`, { notify: "1" })), /ok=Etiqueta generada: CORREOSEXPRESS TRK9/);
+    const shippedB = (await db.select().from(orders).where(eq(orders.id, b.oid)))[0];
+    assert.equal(shippedB.labelUrl, "https://l/x.pdf");
+    assert.equal(mails.length, 2, "se avisó al cliente de la etiqueta");
+    assert.match(where(await post(`/pedido/${b.number}/etiqueta`, {})), /ya tiene envío/);
+
+    // Factura en PDF.
+    await issueInvoice(d, b.oid, issuer);
+    const pdf = await call(`/pedido/${b.number}/factura.pdf`);
+    assert.equal(pdf.headers.get("content-type"), "application/pdf");
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 4).toString(), "%PDF");
+    assert.match(where(await call(`/pedido/${a.number}/factura.pdf`)), /no tiene factura/);
+  } finally {
+    globalThis.fetch = prevFetch;
+    for (const k of ["ENVIA_API_KEY", "ENVIA_ENV", "ENVIA_CARRIER", "ENVIA_SERVICE"]) delete process.env[k];
+  }
+  console.log("✓ panel local: seguridad, listados, stock, envío manual, etiqueta de Envia y factura");
 }
 
 console.log("\nTodas las comprobaciones pasaron.");

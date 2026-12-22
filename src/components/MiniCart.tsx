@@ -176,8 +176,9 @@ export function MiniCart({
         className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 7h12l-1 13H7L6 7Z" />
-          <path d="M9 7a3 3 0 0 1 6 0" />
+          <circle cx="9" cy="20" r="1.3" />
+          <circle cx="18" cy="20" r="1.3" />
+          <path d="M2.5 3.5h2.6l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2l1.5-6.3H6.2" />
         </svg>
         <span>{label}</span>
         {count > 0 && (

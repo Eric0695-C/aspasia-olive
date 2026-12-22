@@ -19,8 +19,7 @@ import { getDb } from "@/lib/db";
 import { getAllStock, getOrderDetail, listOrders, markShipped, setStock } from "@/lib/db/admin";
 import { formatInvoiceNumber } from "@/lib/db/invoices";
 import { findOrderIdByNumber } from "@/lib/db/orders";
-import { generateLabel, getEnviaConfig, rateShipment } from "@/lib/envia";
-import { notifyShipped, shipmentInputForOrder } from "@/lib/fulfillment";
+import { notifyShipped, planLabel, quoteLabel, shipWithLabel } from "@/lib/fulfillment";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
 import { formatEUR } from "@/lib/money";
 import { products } from "@/lib/products";
@@ -102,31 +101,15 @@ async function showOrder(raw: string | undefined) {
 
 async function makeLabel(raw: string | undefined) {
   const id = await orderIdFromArg(raw);
-  const data = await getOrderDetail(db, id);
-  if (!data) fail("Pedido no encontrado.");
-  const { order, items } = data;
+  const plan = await planLabel(db, id, { force: flags.has("--forzar") });
+  if (!plan.ok) fail(plan.error + (plan.error.includes("REVISAR") ? " Usa --forzar si procede." : ""));
+  const { order, config, input } = plan;
 
-  if (order.status !== "paid") fail(`El pedido #${order.number} no está pagado (estado: ${order.status}).`);
-  if (order.trackingNumber || order.shippedAt) {
-    fail(`El pedido #${order.number} ya tiene envío (${order.carrier} ${order.trackingNumber}). No se genera otra etiqueta.`);
-  }
-  if (order.needsReview && !flags.has("--forzar")) {
-    fail(`El pedido #${order.number} está marcado para REVISAR (sin stock suficiente o importe distinto). Compruébalo y usa --forzar si procede.`);
-  }
-
-  const config = getEnviaConfig();
-  if (!config) fail("Envia no está configurado: faltan ENVIA_API_KEY, ENVIA_CARRIER y/o ENVIA_SERVICE en .env.local (mira `npm run envia:probar`).");
-
-  const input = shipmentInputForOrder(order, items);
   console.log(
     `Pedido #${order.number} → ${order.name}, ${order.shipPostalCode} ${order.shipCity} · ${input.weightGrams / 1000} kg · valor declarado ${formatEUR(input.declaredValueCents)}`,
   );
   console.log(`Transportista: ${config.carrier} / ${config.service} · entorno Envia: ${config.env}`);
-
-  const rates = await rateShipment(config, input);
-  const first = rates[0] as Record<string, unknown> | undefined;
-  const price = typeof first?.totalPrice === "number" ? `${first.totalPrice} ${first.currency ?? "EUR"}` : JSON.stringify(first ?? rates).slice(0, 200);
-  console.log(`Coste del envío según Envia: ${price}`);
+  console.log(`Coste del envío según Envia: ${await quoteLabel(plan)}`);
 
   if (!flags.has("--confirmar")) {
     console.log(
@@ -136,19 +119,17 @@ async function makeLabel(raw: string | undefined) {
   }
   if (order.email) checkEmailReady();
 
-  const label = await generateLabel(config, input);
-  const carrier = label.carrier.toUpperCase();
-  const shipped = await markShipped(db, id, { carrier, trackingNumber: label.trackingNumber, labelUrl: label.labelUrl });
-  console.log(`✓ Etiqueta generada · ${carrier} · seguimiento ${label.trackingNumber}`);
-  console.log(`  PDF de la etiqueta: ${label.labelUrl}`);
-  if (!shipped) {
+  const r = await shipWithLabel(db, plan, { notify: !flags.has("--sin-email") });
+  console.log(`✓ Etiqueta generada · ${r.carrier} · seguimiento ${r.trackingNumber}`);
+  console.log(`  PDF de la etiqueta: ${r.labelUrl}`);
+  if (!r.marked) {
     console.error("✗ La etiqueta ya está pagada en Envia pero el pedido NO se pudo marcar como enviado. Guarda estos datos y usa `enviado`:");
-    console.error(`  npm run pedidos -- enviado ${order.number} "${carrier}" ${label.trackingNumber}`);
+    console.error(`  npm run pedidos -- enviado ${order.number} "${r.carrier}" ${r.trackingNumber}`);
     process.exit(1);
   }
   console.log("✓ Pedido marcado como enviado.");
-  if (flags.has("--sin-email") || !order.email) return console.log("  (no se avisó al cliente)");
-  console.log((await notifyShipped(db, id, carrier, label.trackingNumber)) ? "✓ Cliente avisado por email." : "✗ El email al cliente falló: el pedido ya está enviado; avísale a mano.");
+  if (r.emailOk === null) console.log("  (no se avisó al cliente)");
+  else console.log(r.emailOk ? "✓ Cliente avisado por email." : "✗ El email al cliente falló: el pedido ya está enviado; avísale a mano.");
 }
 
 async function manualShipped(raw: string | undefined, carrier: string | undefined, tracking: string | undefined) {

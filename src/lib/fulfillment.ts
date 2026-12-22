@@ -1,9 +1,18 @@
 import { createHash } from "node:crypto";
+import { getOrderDetail, markShipped } from "@/lib/db/admin";
 import type { Database } from "@/lib/db/orders";
 import { getOrderWithItems } from "@/lib/db/orders";
 import { sendEmail } from "@/lib/email";
 import { renderShippedEmail } from "@/lib/email-templates";
-import { destinationAddress, originAddress, type ShipmentInput } from "@/lib/envia";
+import {
+  destinationAddress,
+  generateLabel,
+  getEnviaConfig,
+  originAddress,
+  rateShipment,
+  type EnviaConfig,
+  type ShipmentInput,
+} from "@/lib/envia";
 import { getProduct } from "@/lib/products";
 import { getShippingOrigin } from "@/lib/site";
 
@@ -62,4 +71,94 @@ export async function notifyShipped(
     console.error("No se pudo enviar el email de envío", orderId, err);
     return false;
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Etiquetas con Envia (script `npm run pedidos` y mini panel local `npm run panel`)
+// ---------------------------------------------------------------------------------------------
+
+export type LabelPlan =
+  | {
+      ok: true;
+      orderId: string;
+      order: NonNullable<Awaited<ReturnType<typeof getOrderDetail>>>["order"];
+      config: EnviaConfig;
+      input: ShipmentInput;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Comprueba que se puede generar la etiqueta de un pedido y prepara los datos (no llama a Envia ni cobra nada).
+ * Se niega si no está pagado, si ya tiene envío (para no pagar dos etiquetas) o si está marcado para revisar (salvo `force`).
+ */
+export async function planLabel(db: Database, orderId: string, opts: { force?: boolean } = {}): Promise<LabelPlan> {
+  const data = await getOrderDetail(db, orderId);
+  if (!data) return { ok: false, error: "Pedido no encontrado." };
+  const { order, items } = data;
+  if (order.status !== "paid") return { ok: false, error: `El pedido #${order.number} no está pagado (estado: ${order.status}).` };
+  if (order.trackingNumber || order.shippedAt) {
+    return {
+      ok: false,
+      error: `El pedido #${order.number} ya tiene envío (${order.carrier} ${order.trackingNumber}). No se genera otra etiqueta.`,
+    };
+  }
+  if (order.needsReview && !opts.force) {
+    return {
+      ok: false,
+      error: `El pedido #${order.number} está marcado para REVISAR (sin stock suficiente o importe distinto). Compruébalo antes de enviarlo.`,
+    };
+  }
+  const config = getEnviaConfig();
+  if (!config) {
+    return {
+      ok: false,
+      error: "Envia no está configurado: faltan ENVIA_API_KEY, ENVIA_CARRIER y/o ENVIA_SERVICE en .env.local.",
+    };
+  }
+  return { ok: true, orderId, order, config, input: shipmentInputForOrder(order, items) };
+}
+
+/** Coste del envío según Envia, como texto (no cobra nada). */
+export async function quoteLabel(plan: Extract<LabelPlan, { ok: true }>): Promise<string> {
+  const rates = await rateShipment(plan.config, plan.input);
+  const first = rates[0] as Record<string, unknown> | undefined;
+  return typeof first?.totalPrice === "number"
+    ? `${first.totalPrice} ${first.currency ?? "EUR"}`
+    : JSON.stringify(first ?? rates).slice(0, 200);
+}
+
+export type ShipResult = {
+  carrier: string;
+  trackingNumber: string;
+  labelUrl: string;
+  /** false: la etiqueta está pagada en Envia pero el pedido no se pudo marcar como enviado. */
+  marked: boolean;
+  /** null: no se intentó avisar al cliente. */
+  emailOk: boolean | null;
+};
+
+/** Genera la etiqueta (COBRA en Envia), marca el pedido como enviado y, si se pide, avisa al cliente. */
+export async function shipWithLabel(
+  db: Database,
+  plan: Extract<LabelPlan, { ok: true }>,
+  opts: { notify: boolean },
+): Promise<ShipResult> {
+  const label = await generateLabel(plan.config, plan.input);
+  const carrier = label.carrier.toUpperCase();
+  const shipped = await markShipped(db, plan.orderId, {
+    carrier,
+    trackingNumber: label.trackingNumber,
+    labelUrl: label.labelUrl,
+  });
+  const result: ShipResult = {
+    carrier,
+    trackingNumber: label.trackingNumber,
+    labelUrl: label.labelUrl,
+    marked: Boolean(shipped),
+    emailOk: null,
+  };
+  if (shipped && opts.notify && plan.order.email) {
+    result.emailOk = await notifyShipped(db, plan.orderId, carrier, label.trackingNumber);
+  }
+  return result;
 }
