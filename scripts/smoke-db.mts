@@ -35,6 +35,7 @@ import {
   splitStreet,
 } from "@/lib/envia";
 import { markShipped } from "@/lib/db/admin";
+import { notifyShipped, shipmentInputForOrder } from "@/lib/fulfillment";
 import { handleNotification } from "@/lib/redsys-notification";
 import {
   buildPaymentForm,
@@ -646,5 +647,35 @@ const reshipped = await markShipped(d, shipOrderId, { carrier: "SEUR", trackingN
 assert.equal(reshipped?.labelUrl, "https://etiquetas/x.pdf", "corregir el seguimiento no borra la etiqueta");
 assert.equal(reshipped?.shippedAt?.getTime(), shippedRow?.shippedAt?.getTime());
 console.log("✓ envia: direcciones, petición, errores del API y guardado de la etiqueta");
+
+// Lógica de envío compartida (panel y `npm run pedidos`): peso, valor declarado, destino y aviso al cliente.
+{
+  const full = (await adminOrders.getOrderDetail(d, shipOrderId))!;
+  const input = shipmentInputForOrder(full.order, full.items);
+  const expectedGrams = full.items.reduce((sum, i) => sum + (products.find((p) => p.slug === i.productSlug)?.weightGrams ?? 0) * i.quantity, 0);
+  assert.equal(input.weightGrams, expectedGrams, "peso = suma de los pesos de cada producto por unidades");
+  assert.ok(input.weightGrams > 0);
+  assert.equal(input.declaredValueCents, full.order.subtotalCents, "el valor declarado es el de la mercancía, sin envío");
+  assert.equal(input.origin.postalCode, "17220", "el origen es la finca");
+  assert.equal(input.destination.country, "ES");
+  const mails: { subject: string; text: string; key: string | null }[] = [];
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    mails.push({ subject: body.subject, text: body.text, key: new Headers(init?.headers).get("idempotency-key") });
+    return new Response(JSON.stringify({ id: "email_ship" }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    assert.equal(await notifyShipped(d, shipOrderId, "CORREOSEXPRESS", "TRK-1"), true);
+    assert.equal(await notifyShipped(d, shipOrderId, "CORREOSEXPRESS", "TRK-2"), true);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+  assert.equal(mails.length, 2);
+  assert.ok(mails[0].text.includes("TRK-1"), "el email de envío lleva el número de seguimiento");
+  assert.notEqual(mails[0].key, mails[1].key, "corregir el seguimiento reenvía con otra clave de idempotencia");
+  assert.equal(await notifyShipped(d, "00000000-0000-4000-8000-000000000000", "X", "Y"), true, "pedido inexistente: no hay a quién avisar");
+  console.log("✓ envío: peso, valor declarado, origen y aviso al cliente");
+}
 
 console.log("\nTodas las comprobaciones pasaron.");

@@ -48,3 +48,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# facturas en PDF descargadas con `npm run pedidos -- factura` (datos personales de clientes)
+/facturas/
