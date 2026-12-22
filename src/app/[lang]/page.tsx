@@ -102,8 +102,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               />
               <Image
                 src="/images/botella-hero.webp"
-                width={1000}
-                height={1250}
+                width={896}
+                height={1119}
                 alt={heroImage.alt}
                 preload
                 sizes="(min-width: 640px) 400px, 90vw"
