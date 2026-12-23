@@ -1,31 +1,38 @@
-import Link from "next/link";
-import { logout } from "../actions";
+import { Suspense } from "react";
+import { AdminNav, type NavItem } from "@/components/admin/AdminNav";
+import { ROLE_LABEL } from "@/lib/admin/auth";
+import { getCurrentStaff } from "@/lib/admin/session";
+import { getDb } from "@/lib/db";
+import { getOrderCounts } from "@/lib/db/admin";
 
-// El menú no lee la sesión (cada página y acción comprueba el acceso por su cuenta).
+// El acceso se comprueba en CADA página y acción (los layouts no se vuelven a ejecutar al navegar): aquí solo se dibuja el menú.
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <header className="border-b border-black/10 bg-white">
-        <nav className="mx-auto flex max-w-5xl items-center gap-5 px-6 py-3 text-sm">
-          <span className="font-semibold text-olive-700">Panel</span>
-          <Link href="/admin" className="hover:underline">
-            Pedidos
-          </Link>
-          <Link href="/admin/stock" className="hover:underline">
-            Stock
-          </Link>
-          <span className="flex-1" />
-          <Link href="/" className="text-black/60 hover:underline">
-            Ver tienda
-          </Link>
-          <form action={logout}>
-            <button type="submit" className="text-black/60 hover:underline">
-              Salir
-            </button>
-          </form>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl px-6 py-8">{children}</main>
-    </>
+    <div className="min-h-screen lg:flex">
+      <Suspense fallback={<div className="hidden h-screen w-64 shrink-0 bg-olive-900 lg:block" />}>
+        <Menu />
+      </Suspense>
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pb-12 lg:pt-10">
+        <div className="mx-auto w-full max-w-5xl">{children}</div>
+      </main>
+    </div>
   );
+}
+
+async function Menu() {
+  const user = await getCurrentStaff();
+  if (!user) return null; // sin sesión (p. ej. pantalla de acceso): las páginas redirigen por su cuenta
+  let toShip = 0;
+  try {
+    toShip = (await getOrderCounts(getDb())).toShip;
+  } catch {
+    // el menú no debe fallar por no poder contar
+  }
+  const items: NavItem[] = [
+    { href: "/admin", label: "Pedidos", icon: "box", badge: toShip },
+    { href: "/admin/stock", label: "Stock", icon: "stock" },
+    ...(user.role === "owner" ? [{ href: "/admin/personas", label: "Personas", icon: "users" as const }] : []),
+    { href: "/admin/cuenta", label: "Mi cuenta", icon: "user" },
+  ];
+  return <AdminNav items={items} userName={user.displayName} roleLabel={ROLE_LABEL[user.role]} />;
 }

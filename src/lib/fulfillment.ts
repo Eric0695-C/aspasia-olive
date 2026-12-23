@@ -14,11 +14,12 @@ import {
   type ShipmentInput,
 } from "@/lib/envia";
 import { getProduct } from "@/lib/products";
+import { parcelWeightGrams } from "@/lib/shipping";
 import { getShippingOrigin } from "@/lib/site";
 
 // Lógica de envío compartida por el panel de administración (src/app/admin) y por el script `npm run pedidos`.
 
-/** Datos del envío de un pedido: origen (la finca), destino, peso total y valor declarado de la mercancía. */
+/** Datos del envío de un pedido: origen (la finca), destino, peso del paquete (productos + caja) y valor declarado de la mercancía. */
 export function shipmentInputForOrder(
   order: {
     name: string | null;
@@ -31,7 +32,9 @@ export function shipmentInputForOrder(
   },
   items: { productSlug: string; quantity: number }[],
 ): ShipmentInput {
-  const weightGrams = items.reduce((sum, i) => sum + (getProduct(i.productSlug)?.weightGrams ?? 0) * i.quantity, 0);
+  const weightGrams = parcelWeightGrams(
+    items.reduce((sum, i) => sum + (getProduct(i.productSlug)?.weightGrams ?? 0) * i.quantity, 0),
+  );
   return {
     origin: originAddress(getShippingOrigin()),
     destination: destinationAddress({

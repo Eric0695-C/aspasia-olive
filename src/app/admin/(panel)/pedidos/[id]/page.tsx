@@ -1,13 +1,21 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { formatDateTime, money, STATUS_LABEL } from "@/lib/admin/format";
-import { requireAdmin } from "@/lib/admin/session";
+import { CopyButton } from "@/components/admin/CopyButton";
+import { LabelPanel } from "@/components/admin/LabelPanel";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { Badge, btnSecondary, Card, CardTitle, Flash, Icon, inputClass, PageHeader, type Tone } from "@/components/admin/ui";
+import { recentActivity } from "@/lib/admin/auth";
+import { formatDateTime, money, orderState, STATUS_LABEL } from "@/lib/admin/format";
+import { requireStaff } from "@/lib/admin/session";
 import { getDb } from "@/lib/db";
-import { getOrderDetail } from "@/lib/db/admin";
+import { getOrderDetail, LABEL_IN_PROGRESS } from "@/lib/db/admin";
 import { formatInvoiceNumber } from "@/lib/db/invoices";
 import { getEnviaConfig } from "@/lib/envia";
-import { createEnviaLabelAction, markShippedAction } from "../../../actions";
+import { getProduct } from "@/lib/products";
+import { markShippedAction } from "../../../actions";
+
+export const metadata: Metadata = { title: "Pedido" };
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -16,225 +24,270 @@ type Props = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const AVISOS: Record<string, { text: string; tone: "ok" | "error" }> = {
-  enviado: { text: "Pedido marcado como enviado y email enviado al cliente.", tone: "ok" },
+const AVISOS: Record<string, { text: string; tone: Tone }> = {
+  enviado: { text: "Listo: el pedido está marcado como enviado y el cliente ha recibido el email con el seguimiento.", tone: "ok" },
   "email-fallido": {
-    text: "Pedido marcado como enviado, pero NO se pudo enviar el email al cliente. Pulsa «Guardar y avisar al cliente» para reintentarlo.",
-    tone: "error",
+    text: "El pedido quedó marcado como enviado, pero NO se pudo enviar el email al cliente. Usa «Corregir datos de envío» para reintentarlo.",
+    tone: "warn",
   },
-  "datos-invalidos": { text: "Indica el transportista y el número de seguimiento.", tone: "error" },
-  "no-pagado": { text: "Solo se pueden enviar pedidos pagados.", tone: "error" },
-  "envia-no-configurado": { text: "Envia no está configurado (faltan variables ENVIA_*).", tone: "error" },
-  "ya-tiene-envio": {
-    text: "Este pedido ya tiene número de seguimiento: no se genera otra etiqueta para no pagarla dos veces.",
-    tone: "error",
+  "datos-invalidos": { text: "Indica el transportista y el número de seguimiento.", tone: "bad" },
+  "no-pagado": { text: "Solo se pueden enviar pedidos pagados.", tone: "bad" },
+  "ya-tiene-envio": { text: "Este pedido ya tiene un envío (o alguien está generando su etiqueta ahora mismo). No se genera otra para no pagarla dos veces.", tone: "bad" },
+  "etiqueta-error": { text: "No se pudo generar la etiqueta. No se ha cobrado nada y el pedido sigue sin enviar.", tone: "bad" },
+  "etiqueta-dudosa": {
+    text: "No se sabe si Envia llegó a crear la etiqueta. El pedido queda bloqueado para no pagarla dos veces: míralo en el panel de Envia (Envíos). Si existe, apunta su seguimiento abajo en «Lo envié por otro medio».",
+    tone: "bad",
   },
-  "envia-error": { text: "Envia no pudo generar la etiqueta. No se ha cobrado nada ni se ha tocado el pedido.", tone: "error" },
   "envia-sin-guardar": {
-    text: "La etiqueta SE HA GENERADO en Envia pero no se pudo guardar en el pedido. Búscala en el panel de Envia y usa «Marcar como enviado» con su seguimiento.",
-    tone: "error",
+    text: "La etiqueta SE HA GENERADO en Envia pero no se pudo guardar en el pedido. Búscala en el panel de Envia y apunta su seguimiento abajo en «Lo envié por otro medio».",
+    tone: "bad",
   },
 };
 
 export default function OrderPage(props: Props) {
   return (
-    <Suspense fallback={<p className="text-black/60">Cargando…</p>}>
+    <Suspense fallback={<p className="text-stone-500">Cargando pedido…</p>}>
       <Order {...props} />
     </Suspense>
   );
 }
 
 async function Order({ params, searchParams }: Props) {
-  await requireAdmin();
+  await requireStaff();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const data = await getOrderDetail(getDb(), id);
+  const db = getDb();
+  const data = await getOrderDetail(db, id);
   if (!data) notFound();
   const { order, items, invoice } = data;
-  const query = await searchParams;
-  const aviso = AVISOS[query.aviso ?? ""];
+  const { aviso, detalle } = await searchParams;
+  const flash = AVISOS[aviso ?? ""];
+  const activity = await recentActivity(db, { orderId: id, limit: 15 });
   const enviaReady = getEnviaConfig() !== null;
 
-  const address = [
+  const state = orderState(order);
+  const inProgress = order.trackingNumber === LABEL_IN_PROGRESS;
+  const paid = order.status === "paid";
+  const grams = items.reduce((s, i) => s + (getProduct(i.productSlug)?.weightGrams ?? 0) * i.quantity, 0);
+  const addressLines = [
     order.name,
     order.shipLine1,
     order.shipLine2,
     [order.shipPostalCode, order.shipCity].filter(Boolean).join(" "),
     order.shipState,
-    order.shipCountry,
   ].filter((l): l is string => !!l && l.trim() !== "");
-  const canShip = order.status === "paid";
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin" className="text-sm text-black/60 hover:underline">
-          ← Pedidos
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold">
-          Pedido nº {order.number}
-          {order.needsReview && (
-            <span className="ml-3 rounded-full bg-amber-100 px-2.5 py-0.5 align-middle text-sm font-medium text-amber-900">
-              Revisar
-            </span>
-          )}
-        </h1>
-        <p className="text-sm text-black/60">
-          {order.shippedAt ? "Enviado" : (STATUS_LABEL[order.status] ?? order.status)} · creado el{" "}
-          {formatDateTime(order.createdAt)}
-          {order.paidAt && <> · pagado el {formatDateTime(order.paidAt)}</>}
-        </p>
-      </div>
+    <>
+      <PageHeader
+        back={{ href: "/admin", label: "Pedidos" }}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            Pedido #{order.number}
+            <Badge tone={state.tone}>{state.label}</Badge>
+            {order.needsReview && <Badge tone="bad">Revisar</Badge>}
+          </span>
+        }
+        subtitle={`Hecho el ${formatDateTime(order.createdAt)}${order.paidAt ? ` · pagado el ${formatDateTime(order.paidAt)}` : ""}`}
+      />
 
-      {aviso && (
-        <p
-          role="status"
-          className={`rounded-lg border p-3 text-sm ${
-            aviso.tone === "ok" ? "border-green-300 bg-green-50 text-green-900" : "border-red-300 bg-red-50 text-red-900"
-          }`}
-        >
-          {aviso.text}
-          {query.aviso === "envia-error" && query.detalle ? ` Detalle: ${query.detalle}` : ""}
-        </p>
+      {flash && (
+        <Flash tone={flash.tone}>
+          {flash.text}
+          {detalle && <span className="mt-1 block opacity-80">Detalle: {detalle}</span>}
+        </Flash>
       )}
-
+      {!flash && detalle && <Flash tone="bad">{detalle}</Flash>}
       {order.needsReview && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Este pedido necesita revisión: no había stock suficiente o el importe cobrado no coincide con el esperado.
-          Compruébalo en el portal del TPV del banco antes de enviarlo.
-        </p>
+        <Flash tone="warn">
+          Este pedido está marcado para <b>revisar</b>: no había stock suficiente al cobrarlo o el importe pagado no coincide. Compruébalo antes de enviarlo.
+        </Flash>
       )}
 
-      <section className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-1 rounded-xl border border-black/10 bg-white p-4 text-sm">
-          <h2 className="mb-2 font-semibold">Cliente</h2>
-          <p>{order.name ?? "—"}</p>
-          <p>{order.email ?? "—"}</p>
-          <p>{order.phone ?? "—"}</p>
-          <p className="text-black/60">Idioma del pedido: {order.locale === "ca" ? "catalán" : "español"}</p>
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="space-y-6">
+          {/* ENVÍO: lo importante, arriba */}
+          <Card>
+            <CardTitle icon="truck">Envío</CardTitle>
+            <div className="space-y-5 p-5">
+              {!paid ? (
+                <p className="text-stone-600">Este pedido no está pagado ({STATUS_LABEL[order.status] ?? order.status}): no se puede enviar.</p>
+              ) : inProgress ? (
+                <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                  <b>Hay una etiqueta en curso o quedó a medias.</b> Mira en el panel de Envia (Envíos) si existe. Si existe, apunta su seguimiento abajo en «Lo envié por otro medio». Si no, pide al propietario que lo desbloquee.
+                </div>
+              ) : order.shippedAt ? (
+                <>
+                  <dl className="grid gap-4 sm:grid-cols-3">
+                    <Info label="Transportista" value={order.carrier ?? "—"} />
+                    <Info label="Nº de seguimiento" value={order.trackingNumber ?? "—"} mono copy={order.trackingNumber ?? undefined} />
+                    <Info label="Enviado el" value={formatDateTime(order.shippedAt)} />
+                  </dl>
+                  {order.labelUrl && (
+                    <a href={order.labelUrl} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+                      <Icon name="download" className="h-4 w-4" /> Abrir / reimprimir etiqueta
+                    </a>
+                  )}
+                </>
+              ) : enviaReady ? (
+                <LabelPanel orderId={order.id} needsReview={order.needsReview} />
+              ) : (
+                <p className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
+                  Las etiquetas automáticas de Envia no están activadas. Genera la etiqueta en el panel de Envia y apunta aquí el seguimiento.
+                </p>
+              )}
+
+              {paid && !inProgress && (
+                <details className="group rounded-xl border border-stone-200" open={!order.shippedAt && !enviaReady}>
+                  <summary className="cursor-pointer select-none rounded-xl px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50">
+                    {order.shippedAt ? "Corregir datos de envío" : "Lo envié por otro medio"}
+                  </summary>
+                  <ManualShipForm orderId={order.id} carrier={order.carrier} tracking={order.trackingNumber} corrected={!!order.shippedAt} />
+                </details>
+              )}
+              {paid && inProgress && (
+                <details className="rounded-xl border border-stone-200" open>
+                  <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-stone-700">Lo envié por otro medio</summary>
+                  <ManualShipForm orderId={order.id} carrier={null} tracking={null} corrected={false} />
+                </details>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon="box" aside={grams > 0 ? <span className="text-xs text-stone-500">Peso aprox. {(grams / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} kg</span> : undefined}>
+              Qué hay que preparar
+            </CardTitle>
+            <ul className="divide-y divide-stone-900/8">
+              {items.map((i) => (
+                <li key={i.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-olive-900 text-lg font-bold text-white">{i.quantity}×</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-stone-900">{i.name}</p>
+                    <p className="text-sm text-stone-500">{money(i.unitPriceCents)} c/u</p>
+                  </div>
+                  <p className="font-semibold">{money(i.unitPriceCents * i.quantity)}</p>
+                </li>
+              ))}
+            </ul>
+            <dl className="space-y-1.5 border-t border-stone-900/10 bg-stone-50/60 px-5 py-4 text-sm">
+              <Row label="Productos" value={money(order.subtotalCents)} />
+              <Row label="Envío cobrado" value={money(order.shippingCents)} />
+              <Row label="Total (IVA incl.)" value={money(order.totalCents)} bold />
+            </dl>
+          </Card>
         </div>
-        <div className="space-y-1 rounded-xl border border-black/10 bg-white p-4 text-sm">
-          <h2 className="mb-2 font-semibold">Dirección de envío</h2>
-          {address.length ? address.map((l, i) => <p key={i}>{l}</p>) : <p>—</p>}
+
+        <div className="space-y-6">
+          <Card>
+            <CardTitle icon="pin" aside={<CopyButton text={addressLines.join("\n")} label="Copiar dirección" />}>
+              Entregar a
+            </CardTitle>
+            <div className="space-y-4 p-5 text-[15px]">
+              <address className="not-italic leading-relaxed text-stone-900">
+                {addressLines.map((l, i) => (
+                  <span key={i} className={`block ${i === 0 ? "font-semibold" : ""}`}>
+                    {l}
+                  </span>
+                ))}
+              </address>
+              <div className="space-y-1.5 border-t border-stone-900/10 pt-4 text-sm">
+                {order.phone && (
+                  <a href={`tel:${order.phone}`} className="flex items-center gap-2 text-stone-700 hover:text-olive-800">
+                    <Icon name="phone" className="h-4 w-4 text-stone-400" /> {order.phone}
+                  </a>
+                )}
+                {order.email && (
+                  <a href={`mailto:${order.email}`} className="flex items-center gap-2 break-all text-stone-700 hover:text-olive-800">
+                    <Icon name="mail" className="h-4 w-4 shrink-0 text-stone-400" /> {order.email}
+                  </a>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon="tag">Pago y factura</CardTitle>
+            <div className="space-y-3 p-5 text-sm">
+              <p className="text-stone-600">
+                Ref. del banco: <span className="font-mono text-stone-900">{order.paymentRef ?? "—"}</span>
+              </p>
+              {invoice ? (
+                <>
+                  <p className="text-stone-600">
+                    Factura <b className="text-stone-900">{formatInvoiceNumber(invoice.series, invoice.number)}</b> · {money(invoice.totalCents)}
+                  </p>
+                  <a href={`/admin/pedidos/${order.id}/factura`} className={`${btnSecondary} w-full`}>
+                    <Icon name="download" className="h-4 w-4" /> Descargar factura (PDF)
+                  </a>
+                </>
+              ) : (
+                <p className="text-stone-500">{paid ? "Este pedido no tiene factura." : "Se emite al cobrar el pedido."}</p>
+              )}
+            </div>
+          </Card>
+
+          {activity.length > 0 && (
+            <Card>
+              <CardTitle>Historial</CardTitle>
+              <ul className="space-y-3 p-5 text-sm">
+                {activity.map((a) => (
+                  <li key={a.id}>
+                    <p className="text-stone-900">
+                      <b>{a.username}</b> · {a.action}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      {formatDateTime(a.createdAt)}
+                      {a.detail && ` · ${a.detail}`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </div>
-      </section>
+      </div>
+    </>
+  );
+}
 
-      <section className="rounded-xl border border-black/10 bg-white p-4 text-sm">
-        <h2 className="mb-3 font-semibold">Productos</h2>
-        <ul className="divide-y divide-black/5">
-          {items.map((i) => (
-            <li key={i.id} className="flex justify-between gap-4 py-2">
-              <span>
-                {i.quantity} × {i.name}
-              </span>
-              <span>{money(i.unitPriceCents * i.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-3 space-y-1 border-t border-black/10 pt-3">
-          <div className="flex justify-between">
-            <dt>Envío</dt>
-            <dd>{order.shippingCents === 0 ? "Gratis" : money(order.shippingCents)}</dd>
-          </div>
-          <div className="flex justify-between font-semibold">
-            <dt>Total (IVA incluido)</dt>
-            <dd>{money(order.totalCents)}</dd>
-          </div>
-          {invoice && (
-            <div className="flex justify-between text-black/60">
-              <dt>Factura</dt>
-              <dd>{formatInvoiceNumber(invoice.series, invoice.number)}</dd>
-            </div>
-          )}
-        </dl>
-      </section>
-
-      {canShip && enviaReady && !order.trackingNumber && (
-        <section className="rounded-xl border border-black/10 bg-white p-4 text-sm">
-          <h2 className="mb-1 font-semibold">Etiqueta con Envia</h2>
-          <p className="mb-3 text-black/60">
-            Genera la etiqueta del transportista, guarda el seguimiento, marca el pedido como enviado y avisa al cliente.
-            Se cobra en tu cuenta de Envia.
-          </p>
-          <form action={createEnviaLabelAction}>
-            <input type="hidden" name="orderId" value={order.id} />
-            <button
-              type="submit"
-              className="rounded-full bg-olive-700 px-5 py-2 font-medium text-white transition hover:bg-olive-800"
-            >
-              Generar etiqueta y avisar al cliente
-            </button>
-          </form>
-        </section>
-      )}
-
-      {order.labelUrl && (
-        <p className="text-sm">
-          <a href={order.labelUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-olive-700 underline">
-            Ver / imprimir etiqueta (PDF)
-          </a>
-        </p>
-      )}
-
-      {canShip ? (
-        <section className="rounded-xl border border-black/10 bg-white p-4 text-sm">
-          <h2 className="mb-3 font-semibold">{order.shippedAt ? "Datos del envío" : "Marcar como enviado"}</h2>
-          {order.shippedAt && (
-            <p className="mb-3 text-black/60">
-              Enviado el {formatDateTime(order.shippedAt)}. Si corriges los datos, el cliente recibirá un nuevo
-              email.
-            </p>
-          )}
-          <form action={markShippedAction} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-            <input type="hidden" name="orderId" value={order.id} />
-            <div>
-              <label htmlFor="carrier" className="mb-1 block font-medium">
-                Transportista
-              </label>
-              <input
-                id="carrier"
-                name="carrier"
-                list="carriers"
-                required
-                maxLength={40}
-                defaultValue={order.carrier ?? ""}
-                className="w-full rounded-lg border border-black/20 px-3 py-2"
-              />
-              <datalist id="carriers">
-                <option value="Correos" />
-                <option value="Correos Express" />
-                <option value="SEUR" />
-                <option value="GLS" />
-                <option value="MRW" />
-              </datalist>
-            </div>
-            <div>
-              <label htmlFor="trackingNumber" className="mb-1 block font-medium">
-                Nº de seguimiento
-              </label>
-              <input
-                id="trackingNumber"
-                name="trackingNumber"
-                required
-                maxLength={60}
-                defaultValue={order.trackingNumber ?? ""}
-                className="w-full rounded-lg border border-black/20 px-3 py-2"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-full bg-olive-700 px-5 py-2 font-medium text-white transition hover:bg-olive-800"
-            >
-              Guardar y avisar al cliente
-            </button>
-          </form>
-          {!order.email && (
-            <p className="mt-3 text-amber-800">Este pedido no tiene email de cliente: no se enviará aviso.</p>
-          )}
-        </section>
-      ) : (
-        <p className="text-sm text-black/60">Este pedido no está pagado, así que no se puede enviar.</p>
-      )}
+function Info({ label, value, mono, copy }: { label: string; value: string; mono?: boolean; copy?: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</dt>
+      <dd className={`mt-1 flex items-center gap-1 text-stone-900 ${mono ? "font-mono text-sm" : "font-medium"}`}>
+        <span className="break-all">{value}</span>
+        {copy && <CopyButton text={copy} label="" />}
+      </dd>
     </div>
+  );
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className={`flex justify-between ${bold ? "pt-1 text-base font-semibold text-stone-900" : "text-stone-600"}`}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function ManualShipForm({ orderId, carrier, tracking, corrected }: { orderId: string; carrier: string | null; tracking: string | null; corrected: boolean }) {
+  return (
+    <form action={markShippedAction} className="space-y-4 border-t border-stone-200 p-4">
+      <input type="hidden" name="orderId" value={orderId} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-stone-800">Transportista</span>
+          <input name="carrier" defaultValue={carrier ?? ""} required maxLength={40} placeholder="Correos, SEUR, GLS…" className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-stone-800">Nº de seguimiento</span>
+          <input name="trackingNumber" defaultValue={tracking ?? ""} required maxLength={60} className={inputClass} />
+        </label>
+      </div>
+      <p className="text-xs text-stone-500">{corrected ? "Si cambias el seguimiento, el cliente recibe un email nuevo con el dato correcto." : "Al guardar, el pedido pasa a «Enviado» y el cliente recibe un email con el seguimiento."}</p>
+      <SubmitButton>{corrected ? "Guardar y avisar al cliente" : "Marcar como enviado y avisar al cliente"}</SubmitButton>
+    </form>
   );
 }

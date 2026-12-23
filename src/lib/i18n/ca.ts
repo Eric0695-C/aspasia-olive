@@ -141,6 +141,8 @@ export const ca: Dictionary = {
     addOne: "Afegeix una unitat",
     subtotal: "Subtotal (IVA inclòs)",
     shipping: "Enviament (Península)",
+    shippingFrom: "Des de {price}",
+    shippingZones: "Enviament: {base}. {far} si la teva destinació és Andalusia, Galícia, Astúries o Extremadura (s'aplica en escriure el teu codi postal).",
     free: "Gratuït",
     total: "Total",
     pay: "Pagar",

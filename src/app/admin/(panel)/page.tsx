@@ -1,88 +1,126 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { formatDateTime, money, STATUS_LABEL } from "@/lib/admin/format";
-import { requireAdmin } from "@/lib/admin/session";
+import { Badge, Card, Icon, inputClass, PageHeader } from "@/components/admin/ui";
+import { formatShort, money, orderState } from "@/lib/admin/format";
+import { requireStaff } from "@/lib/admin/session";
 import { getDb } from "@/lib/db";
-import { listOrders, parseOrderFilter, type OrderFilter } from "@/lib/db/admin";
+import { getOrderCounts, listOrdersWithItems, parseOrderFilter, type OrderFilter } from "@/lib/db/admin";
 
-const TABS: { key: OrderFilter; label: string }[] = [
-  { key: "to-ship", label: "Por enviar" },
-  { key: "shipped", label: "Enviados" },
-  { key: "all", label: "Todos" },
-];
+export const metadata: Metadata = { title: "Pedidos" };
 
-export default function OrdersPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+type Props = { searchParams: Promise<{ f?: string; q?: string }> };
+
+export default function OrdersPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-black/60">Cargando…</p>}>
+    <Suspense fallback={<p className="text-stone-500">Cargando pedidos…</p>}>
       <Orders searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Orders({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
-  await requireAdmin();
-  const filter = parseOrderFilter((await searchParams).f);
-  const rows = await listOrders(getDb(), filter);
+async function Orders({ searchParams }: Props) {
+  const user = await requireStaff();
+  const { f, q } = await searchParams;
+  const filter = parseOrderFilter(f);
+  const search = (q ?? "").trim().slice(0, 60);
+  const db = getDb();
+  const [rows, counts] = await Promise.all([listOrdersWithItems(db, filter, search), getOrderCounts(db)]);
+
+  const tabs: { key: OrderFilter; label: string; count?: number }[] = [
+    { key: "to-ship", label: "Por enviar", count: counts.toShip },
+    { key: "shipped", label: "Enviados", count: counts.shipped },
+    { key: "all", label: "Todos" },
+  ];
+  const href = (key: OrderFilter) => `/admin${key === "to-ship" ? "" : `?f=${key}`}`;
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Pedidos</h1>
+    <>
+      <PageHeader title={`Hola, ${user.displayName.split(" ")[0]}`} subtitle={counts.toShip === 0 ? "No hay pedidos esperando envío. Todo al día." : `Hay ${counts.toShip} ${counts.toShip === 1 ? "pedido esperando" : "pedidos esperando"} envío.`} />
 
-      <div className="flex gap-2">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={t.key === "to-ship" ? "/admin" : `/admin?f=${t.key}`}
-            className={`rounded-full border px-4 py-1.5 text-sm ${
-              filter === t.key ? "border-olive-700 bg-olive-700 text-white" : "border-black/20 hover:bg-black/5"
-            }`}
-          >
-            {t.label}
-          </Link>
-        ))}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat icon="box" label="Por enviar" value={counts.toShip} tone={counts.toShip > 0 ? "warn" : "ok"} />
+        <Stat icon="alert" label="Para revisar" value={counts.review} tone={counts.review > 0 ? "bad" : "ok"} hint="Sin stock suficiente o importe distinto" />
+        <Stat icon="truck" label="Enviados" value={counts.shipped} tone="ok" />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 rounded-xl bg-stone-200/60 p-1" role="tablist">
+          {tabs.map((t) => (
+            <Link
+              key={t.key}
+              href={href(t.key)}
+              role="tab"
+              aria-selected={filter === t.key}
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${filter === t.key ? "bg-white text-olive-900 shadow-sm" : "text-stone-600 hover:text-stone-900"}`}
+            >
+              {t.label}
+              {t.count !== undefined && <span className="ml-1.5 text-stone-400">{t.count}</span>}
+            </Link>
+          ))}
+        </div>
+        <form action="/admin" className="relative w-full sm:w-72">
+          {filter !== "to-ship" && <input type="hidden" name="f" value={filter} />}
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+          <input name="q" defaultValue={search} placeholder="Nº de pedido, nombre o email" className={`${inputClass} pl-9`} aria-label="Buscar pedidos" />
+        </form>
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-black/10 bg-white p-6 text-black/60">
-          {filter === "to-ship" ? "No hay pedidos pendientes de enviar." : "No hay pedidos."}
-        </p>
+        <Card className="px-6 py-14 text-center">
+          <Icon name={search ? "search" : "check"} className="mx-auto h-10 w-10 text-olive-600/60" />
+          <p className="mt-3 font-medium text-stone-800">{search ? "Ningún pedido coincide con la búsqueda." : filter === "to-ship" ? "No hay pedidos pendientes de enviar." : "No hay pedidos."}</p>
+          {search && (
+            <Link href={href(filter)} className="mt-2 inline-block text-sm font-medium text-olive-700 underline">
+              Quitar la búsqueda
+            </Link>
+          )}
+        </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-              <tr>
-                <th className="px-4 py-2">Nº</th>
-                <th className="px-4 py-2">Fecha</th>
-                <th className="px-4 py-2">Cliente</th>
-                <th className="px-4 py-2 text-right">Total</th>
-                <th className="px-4 py-2">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/5">
-              {rows.map((o) => (
-                <tr key={o.id} className="hover:bg-black/[.02]">
-                  <td className="px-4 py-2 font-medium">
-                    <Link href={`/admin/pedidos/${o.id}`} className="underline">
-                      {o.number}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 whitespace-nowrap">{formatDateTime(o.paidAt ?? o.createdAt)}</td>
-                  <td className="px-4 py-2">{o.name ?? "—"}</td>
-                  <td className="px-4 py-2 text-right whitespace-nowrap">{money(o.totalCents)}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">
-                    {o.shippedAt ? "Enviado" : (STATUS_LABEL[o.status] ?? o.status)}
-                    {o.needsReview && (
-                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-                        Revisar
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card className="divide-y divide-stone-900/8 overflow-hidden">
+          {rows.map(({ order: o, items }) => {
+            const state = orderState(o);
+            return (
+              <Link key={o.id} href={`/admin/pedidos/${o.id}`} className="group flex items-center gap-4 px-5 py-4 transition hover:bg-olive-50/60">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-lg text-olive-900">#{o.number}</span>
+                    <Badge tone={state.tone}>{state.label}</Badge>
+                    {o.needsReview && <Badge tone="bad">Revisar</Badge>}
+                  </div>
+                  <p className="mt-0.5 truncate font-medium text-stone-900">{o.name ?? "—"}</p>
+                  <p className="truncate text-sm text-stone-500">
+                    {items.map((i) => `${i.quantity}× ${i.name}`).join(" · ")}
+                    {o.shipCity && <> · {o.shipCity}</>}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-semibold text-stone-900">{money(o.totalCents)}</p>
+                  <p className="text-xs text-stone-500">{formatShort(o.paidAt ?? o.createdAt)}</p>
+                </div>
+                <Icon name="back" className="hidden h-4 w-4 shrink-0 rotate-180 text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-olive-700 sm:block" />
+              </Link>
+            );
+          })}
+        </Card>
       )}
-    </div>
+      {rows.length === 200 && <p className="mt-3 text-center text-xs text-stone-500">Se muestran los 200 más recientes. Usa el buscador para encontrar uno concreto.</p>}
+    </>
+  );
+}
+
+function Stat({ icon, label, value, tone, hint }: { icon: "box" | "alert" | "truck"; label: string; value: number; tone: "ok" | "warn" | "bad"; hint?: string }) {
+  const color = { ok: "text-emerald-700 bg-emerald-100", warn: "text-amber-800 bg-amber-100", bad: "text-red-800 bg-red-100" }[tone];
+  return (
+    <Card className="flex items-center gap-4 px-5 py-4">
+      <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
+        <Icon name={icon} className="h-6 w-6" />
+      </span>
+      <div>
+        <p className="text-2xl font-semibold leading-none text-stone-900">{value}</p>
+        <p className="mt-1 text-sm text-stone-600">{label}</p>
+        {hint && value > 0 && <p className="text-xs text-red-700">{hint}</p>}
+      </div>
+    </Card>
   );
 }

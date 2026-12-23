@@ -57,6 +57,13 @@
       "when": 1797260668210,
       "tag": "0007_etiqueta_envia",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798039664358,
+      "tag": "0008_panel_usuarios",
+      "breakpoints": true
     }
   ]
 }

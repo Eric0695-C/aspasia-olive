@@ -55,7 +55,7 @@ export function MiniCart({
 }: {
   lang: Locale;
   label: string;
-  t: Dictionary["miniCart"] & { empty: string; subtotal: string; shipping: string; free: string; total: string; removeOne: string; addOne: string };
+  t: Dictionary["miniCart"] & { empty: string; subtotal: string; shipping: string; shippingFrom: string; free: string; total: string; removeOne: string; addOne: string };
   products: MiniCartProduct[];
 }) {
   const { items, count, add, setQty } = useCart();
@@ -324,7 +324,7 @@ export function MiniCart({
                     </div>
                     <div className="flex justify-between">
                       <dt>{t.shipping}</dt>
-                      <dd>{shipping === 0 ? t.free : money(shipping)}</dd>
+                      <dd>{shipping === 0 ? t.free : t.shippingFrom.replace("{price}", money(shipping))}</dd>
                     </div>
                     <div className="flex justify-between border-t border-black/10 pt-2 text-base font-semibold">
                       <dt>{t.total}</dt>

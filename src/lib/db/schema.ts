@@ -115,3 +115,58 @@ export const orderItems = pgTable(
   },
   (t) => [index("order_items_order_idx").on(t.orderId)],
 );
+
+// ---------------------------------------------------------------------------------------------
+// Panel de administración: personas que gestionan stock y envíos, con usuario y contraseña propios.
+// ---------------------------------------------------------------------------------------------
+
+// owner: además gestiona a las demás personas. staff: pedidos, envíos y stock.
+export const staffRole = pgEnum("staff_role", ["owner", "staff"]);
+
+export const staffUsers = pgTable("staff_users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // En minúsculas: "ana", "ana.lopez"...
+  username: text("username").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  role: staffRole("role").notNull().default("staff"),
+  // scrypt$N$r$p$sal$hash (nunca la contraseña en claro).
+  passwordHash: text("password_hash").notNull(),
+  // true con una contraseña temporal: en el primer acceso se obliga a elegir una propia.
+  mustChangePassword: boolean("must_change_password").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  // Intentos fallidos seguidos y bloqueo temporal (frena adivinar contraseñas).
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Sesiones en servidor: la cookie lleva un código aleatorio y aquí solo se guarda su hash (se pueden revocar).
+export const staffSessions = pgTable(
+  "staff_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => staffUsers.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("staff_sessions_user_idx").on(t.userId)],
+);
+
+// Quién hizo qué (etiquetas, envíos, cambios de stock, altas de personas).
+export const staffActivity = pgTable(
+  "staff_activity",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").references(() => staffUsers.id, { onDelete: "set null" }),
+    // Copia del usuario por si luego se borra la cuenta.
+    username: text("username").notNull(),
+    action: text("action").notNull(),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    detail: text("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("staff_activity_order_idx").on(t.orderId), index("staff_activity_created_idx").on(t.createdAt)],
+);

@@ -281,7 +281,7 @@ export const legalCa: LegalSet = {
         items: [
           "**Àmbit:** actualment només Espanya peninsular. No fem enviaments a les Illes Balears, Canàries, Ceuta, Melilla ni a l'estranger.",
           "**País d'enviament i devolució:** enviem des d'Espanya ({{address}}) i les devolucions es reben en aquesta mateixa adreça, a Espanya.",
-          "**Despeses d'enviament:** {{shippingBase}} per comanda fins a 5 kg, més {{shippingExtra}} per cada quilo addicional (o fracció) per sobre de 5 kg. Les despeses es mostren sempre desglossades al carret abans de pagar i estan incloses en el total que es carrega a la teva targeta. De moment no oferim enviament gratuït.",
+          "**Despeses d'enviament:** {{shippingBase}} per comanda ({{shippingFar}} si la destinació és Andalusia, Galícia, Astúries o Extremadura) per a paquets de fins a 5 kg, més {{shippingStep}} per cada tram addicional de 5 kg (o fracció) del paquet. Les despeses es mostren sempre desglossades al carret abans de pagar i estan incloses en el total que es carrega a la teva targeta. De moment no oferim enviament gratuït.",
           "**Duanes, aranzels i impostos addicionals:** cap. Només venem amb lliurament a l'Espanya peninsular, per la qual cosa l'enviament no té tràmits duaners ni costos de duana; l'IVA ja està inclòs en els preus i en les despeses d'enviament.",
           "**Costos de devolució:** consulta la pàgina de [desistiment i devolucions](/desistimiento).",
           "**Termini de lliurament:** depèn de la disponibilitat del transportista i de la teva adreça. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",

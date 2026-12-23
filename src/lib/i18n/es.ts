@@ -142,6 +142,8 @@ export const es = {
     addOne: "Añadir una unidad",
     subtotal: "Subtotal (IVA incluido)",
     shipping: "Envío (Península)",
+    shippingFrom: "Desde {price}",
+    shippingZones: "Envío: {base}. {far} si tu destino es Andalucía, Galicia, Asturias o Extremadura (se aplica al escribir tu código postal).",
     free: "Gratis",
     total: "Total",
     pay: "Pagar",

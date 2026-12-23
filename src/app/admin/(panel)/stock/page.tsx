@@ -1,87 +1,90 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense } from "react";
-import { requireAdmin } from "@/lib/admin/session";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { Badge, Card, Flash, Icon, inputClass, PageHeader } from "@/components/admin/ui";
+import { requireStaff } from "@/lib/admin/session";
 import { getDb } from "@/lib/db";
 import { getAllStock } from "@/lib/db/admin";
 import { products } from "@/lib/products";
-import { setStockAction } from "../../actions";
+import { LOW_STOCK_FROM } from "@/lib/stock-label";
+import { adjustStockAction, setStockAction } from "../../actions";
+
+export const metadata: Metadata = { title: "Stock" };
 
 type Props = { searchParams: Promise<{ guardado?: string; error?: string }> };
 
-const LOW_STOCK = 10;
-
 export default function StockPage(props: Props) {
   return (
-    <Suspense fallback={<p className="text-black/60">Cargando…</p>}>
+    <Suspense fallback={<p className="text-stone-500">Cargando stock…</p>}>
       <Stock {...props} />
     </Suspense>
   );
 }
 
 async function Stock({ searchParams }: Props) {
-  await requireAdmin();
+  await requireStaff();
   const { guardado, error } = await searchParams;
-  const stock = await getAllStock(
-    getDb(),
-    products.map((p) => p.slug),
-  );
+  const stock = await getAllStock(getDb(), products.map((p) => p.slug));
+  const saved = products.find((p) => p.slug === guardado);
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Stock</h1>
-      <p className="text-sm text-black/60">
-        Unidades disponibles ahora. Cada venta pagada las descuenta sola; aquí las corriges cuando entra producto
-        nuevo o haces un recuento. Un número negativo significa que se vendió de más.
-      </p>
+    <>
+      <PageHeader title="Stock" subtitle="Lo que cambies aquí se ve al instante en la tienda: cuando llega a 0 el producto aparece como «Agotado»." />
+      {saved && <Flash tone="ok">Stock de «{saved.name.es} · {saved.format}» actualizado: ahora hay {stock.get(saved.slug)} {stock.get(saved.slug) === 1 ? "unidad" : "unidades"}.</Flash>}
+      {error && <Flash tone="bad">Escribe un número entero de 0 en adelante.</Flash>}
 
-      <ul className="divide-y divide-black/10 rounded-xl border border-black/10 bg-white">
+      <div className="grid gap-5 md:grid-cols-2">
         {products.map((p) => {
-          const qty = stock.get(p.slug) ?? 0;
+          const units = stock.get(p.slug) ?? 0;
+          const status = units <= 0 ? { label: "Agotado", tone: "bad" as const } : units <= LOW_STOCK_FROM ? { label: "Quedan pocas", tone: "warn" as const } : { label: "En stock", tone: "ok" as const };
+          const img = p.images[0];
           return (
-            <li key={p.slug} className="flex flex-wrap items-center justify-between gap-4 p-4">
-              <div>
-                <p className="font-medium">
-                  {p.name.es} · {p.format}
-                </p>
-                <p className="text-sm text-black/60">{p.slug}</p>
-                {guardado === p.slug && <p className="mt-1 text-sm text-green-800">Guardado.</p>}
-                {error === p.slug && (
-                  <p className="mt-1 text-sm text-red-700">Introduce un número entero entre 0 y 999999.</p>
-                )}
+            <Card key={p.slug} className={`scroll-mt-6 overflow-hidden ${guardado === p.slug ? "ring-2 ring-olive-600/40" : ""}`}>
+              <div id={p.slug} className="flex items-center gap-4 p-5">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-olive-50">
+                  {img ? <Image src={img.src} alt="" width={img.width} height={img.height} className="h-full w-full object-cover" /> : <Icon name="stock" className="h-8 w-8 text-olive-600/50" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 font-semibold leading-snug text-stone-900">{p.name.es}</p>
+                  <p className="text-sm text-stone-500">{p.format}</p>
+                  <div className="mt-1.5">
+                    <Badge tone={status.tone}>{status.label}</Badge>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-4xl font-semibold leading-none text-olive-900">{units}</p>
+                  <p className="mt-1 text-xs text-stone-500">{units === 1 ? "unidad" : "unidades"}</p>
+                </div>
               </div>
-              <form action={setStockAction} className="flex items-center gap-3">
-                <input type="hidden" name="slug" value={p.slug} />
-                <label htmlFor={`q-${p.slug}`} className="sr-only">
-                  Unidades de {p.name.es}
-                </label>
-                <input
-                  id={`q-${p.slug}`}
-                  name="quantity"
-                  type="number"
-                  min={0}
-                  max={999999}
-                  step={1}
-                  required
-                  defaultValue={qty}
-                  className={`w-28 rounded-lg border px-3 py-2 text-right ${
-                    qty <= LOW_STOCK ? "border-amber-500 bg-amber-50" : "border-black/20"
-                  }`}
-                />
-                <button
-                  type="submit"
-                  className="rounded-full bg-olive-700 px-5 py-2 text-sm font-medium text-white transition hover:bg-olive-800"
-                >
-                  Guardar
-                </button>
-              </form>
-              {qty <= LOW_STOCK && (
-                <p className="basis-full text-sm text-amber-800">
-                  {qty < 0 ? "Stock negativo: se vendió más de lo que había." : "Queda poco stock."}
-                </p>
-              )}
-            </li>
+
+              <div className="space-y-4 border-t border-stone-900/10 bg-stone-50/60 p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-sm font-medium text-stone-600">Ajustar:</span>
+                  {[-10, -1, 1, 10].map((d) => (
+                    <form key={d} action={adjustStockAction}>
+                      <input type="hidden" name="slug" value={p.slug} />
+                      <input type="hidden" name="delta" value={d} />
+                      <SubmitButton variant="secondary" pendingText="…" className="min-w-14 px-3 tabular-nums">
+                        {d > 0 ? `+${d}` : d}
+                      </SubmitButton>
+                    </form>
+                  ))}
+                </div>
+                <form action={setStockAction} className="flex items-end gap-2">
+                  <input type="hidden" name="slug" value={p.slug} />
+                  <label className="flex-1">
+                    <span className="mb-1.5 block text-sm font-medium text-stone-600">O fijar la cantidad exacta</span>
+                    <input name="quantity" type="number" min={0} max={999999} step={1} inputMode="numeric" required defaultValue={units} className={inputClass} />
+                  </label>
+                  <SubmitButton>Guardar</SubmitButton>
+                </form>
+              </div>
+            </Card>
           );
         })}
-      </ul>
-    </div>
+      </div>
+      <p className="mt-5 text-sm text-stone-500">Cada venta descuenta el stock sola. Usa este panel solo para altas de producción, recuentos o roturas.</p>
+    </>
   );
 }

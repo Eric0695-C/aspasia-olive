@@ -13,7 +13,9 @@
     "db:smoke": "tsx scripts/smoke-db.mts",
     "redsys:probar": "tsx --env-file=.env.local scripts/redsys-sandbox.mts",
     "envia:probar": "tsx --env-file=.env.local scripts/envia-sandbox.mts",
+    "envia:margen": "tsx --env-file=.env.local scripts/envia-margen.mts",
     "pedidos": "tsx --env-file=.env.local scripts/pedidos.mts",
+    "usuarios": "tsx --env-file=.env.local scripts/usuarios.mts",
     "panel": "tsx --env-file=.env.local scripts/panel.mts"
   },
   "dependencies": {

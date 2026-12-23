@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/es";
 import { formatEUR } from "@/lib/money";
 import type { LocalizedProduct } from "@/lib/products";
-import { shippingCents } from "@/lib/shipping";
+import { SHIPPING_BASE_CENTS, SHIPPING_FAR_CENTS, shippingCents } from "@/lib/shipping";
 
 type PaymentForm = { url: string; fields: Record<string, string> };
 
@@ -66,6 +66,7 @@ export function CartView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [postalCode, setPostalCode] = useState("");
 
   const lines = items.flatMap((item) => {
     const product = products.find((p) => p.slug === item.slug);
@@ -74,7 +75,8 @@ export function CartView({
 
   const subtotal = lines.reduce((n, l) => n + l.product.priceCents * l.qty, 0);
   const weight = lines.reduce((n, l) => n + l.product.weightGrams * l.qty, 0);
-  const shipping = shippingCents(subtotal, weight);
+  // El envío depende del código postal (mismo cálculo que hace el servidor al cobrar).
+  const shipping = shippingCents(subtotal, weight, postalCode);
   const money = (cents: number) => formatEUR(cents, lang);
   const f = t.form;
 
@@ -166,13 +168,18 @@ export function CartView({
         </div>
         <div className="flex justify-between">
           <dt>{t.shipping}</dt>
-          <dd>{shipping === 0 ? t.free : money(shipping)}</dd>
+          <dd>{shipping === 0 ? t.free : /^\d{5}$/.test(postalCode) ? money(shipping) : t.shippingFrom.replace("{price}", money(shipping))}</dd>
         </div>
         <div className="flex justify-between border-t border-black/10 pt-2 text-base font-semibold">
           <dt>{t.total}</dt>
           <dd>{money(subtotal + shipping)}</dd>
         </div>
       </dl>
+      {shipping > 0 && (
+        <p className="-mt-3 text-xs text-black/50">
+          {t.shippingZones.replace("{base}", money(SHIPPING_BASE_CENTS)).replace("{far}", money(SHIPPING_FAR_CENTS))}
+        </p>
+      )}
 
       <form onSubmit={checkout} className="space-y-5">
         <h2 className="text-lg font-semibold">{f.title}</h2>
@@ -184,6 +191,8 @@ export function CartView({
           <Field name="line2" label={f.address2} autoComplete="address-line2" maxLength={120} className="sm:col-span-2" />
           <Field
             name="postalCode"
+            value={postalCode}
+            onChange={(e) => setPostalCode(e.target.value.trim())}
             label={f.postalCode}
             autoComplete="postal-code"
             inputMode="numeric"

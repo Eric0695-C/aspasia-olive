@@ -19,6 +19,7 @@ import { formatInvoiceNumber, issueInvoice } from "@/lib/db/invoices";
 import { pdfSafe, renderInvoicePdf } from "@/lib/invoice-pdf";
 import { sendOrderEmails } from "@/lib/order-emails";
 import { getIssuer } from "@/lib/site";
+import { isFarZone, parcelWeightGrams, SHIPPING_BASE_CENTS, SHIPPING_FAR_CENTS, SHIPPING_STEP_CENTS, shippingCents } from "@/lib/shipping";
 import { splitVat } from "@/lib/tax";
 import { createCipheriv, createHmac } from "node:crypto";
 import { createCheckout } from "@/lib/checkout";
@@ -345,44 +346,148 @@ const shipMailCa = renderShippedEmail({ ...oCa }, { carrier: "SEUR", trackingNum
 assert.match(shipMailCa.subject, /ja és de camí/);
 console.log("✓ email de envío en español y catalán, con HTML escapado");
 
-const { makeToken, tokenIsValid } = await import("@/lib/admin/session");
-const KEY = "una-clave-de-prueba-larga";
-const t0 = Date.parse("2030-01-01T00:00:00Z");
-const token = makeToken(KEY, t0);
-assert.ok(tokenIsValid(token, KEY, t0 + 1000), "token recién creado válido");
-assert.ok(!tokenIsValid(token, "otra-clave-distinta-larga", t0 + 1000), "firma con otra clave rechazada");
-assert.ok(!tokenIsValid(token, KEY, t0 + 13 * 3600 * 1000), "token caducado rechazado");
-const [expPart, sigPart] = token.split(".");
-assert.ok(!tokenIsValid(`${Number(expPart) + 99999}.${sigPart}`, KEY, t0 + 1000), "caducidad manipulada rechazada");
-assert.ok(!tokenIsValid(undefined, KEY) && !tokenIsValid("basura", KEY) && !tokenIsValid("1.2.3", KEY));
-console.log("✓ sesión de administrador: firma, caducidad y manipulación");
-
-// Interruptor del panel: apagado por defecto, aunque existan contraseña y secreto.
+// Panel con usuarios: contraseñas, bloqueo, sesiones, cambios de cuenta y registro de actividad.
 {
-  const { adminEnabled, adminConfigured, passwordMatches } = await import("@/lib/admin/session");
+  const auth = await import("@/lib/admin/auth");
+  const stored = await auth.hashPassword("una contraseña larga");
+  assert.match(stored, /^scrypt\$16384\$8\$1\$/);
+  assert.ok(!stored.includes("una contraseña larga"), "el hash no contiene la contraseña");
+  assert.ok(await auth.verifyPassword("una contraseña larga", stored));
+  assert.ok(!(await auth.verifyPassword("otra", stored)));
+  assert.ok(!(await auth.verifyPassword("x", "basura")) && !(await auth.verifyPassword("x", "scrypt$1$2$3$4")));
+  assert.notEqual(stored, await auth.hashPassword("una contraseña larga"), "cada hash lleva su propia sal");
+  assert.ok(auth.passwordProblem("corta") && auth.passwordProblem("aaaaaaaaaaaa") && auth.passwordProblem("mi-eric-2031-x", "eric"));
+  assert.equal(auth.passwordProblem("frase larga de prueba"), null);
+  assert.match(auth.generateTempPassword(), /^[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}$/);
+
+  // Altas
+  assert.ok(!(await auth.createStaffUser(d, { username: "a b", displayName: "X Y", role: "staff" })).ok, "usuario con espacios rechazado");
+  assert.ok(!(await auth.createStaffUser(d, { username: "ana", displayName: "", role: "staff" })).ok, "sin nombre rechazado");
+  const eric = await auth.createStaffUser(d, { username: " Eric ", displayName: "Eric C.", role: "owner" });
+  assert.ok(eric.ok && eric.user.username === "eric" && eric.user.mustChangePassword);
+  const ana = await auth.createStaffUser(d, { username: "ana", displayName: "Ana López", role: "staff" });
+  assert.ok(ana.ok);
+  assert.ok(!(await auth.createStaffUser(d, { username: "ANA", displayName: "Otra", role: "staff" })).ok, "usuario repetido rechazado");
+  if (!eric.ok || !ana.ok) throw new Error("altas");
+  const rowsRaw = await db.select().from(schema.staffUsers);
+  assert.ok(rowsRaw.every((r) => !r.passwordHash.includes(eric.tempPassword) && !r.passwordHash.includes(ana.tempPassword)));
+
+  // Inicio de sesión y bloqueo
+  const t0 = new Date("2031-03-01T10:00:00Z");
+  assert.ok((await auth.authenticate(d, "ana", ana.tempPassword, t0)).ok, "contraseña temporal válida");
+  assert.ok((await auth.authenticate(d, "ANA", ana.tempPassword, t0)).ok, "usuario sin distinguir mayúsculas");
+  assert.deepEqual(await auth.authenticate(d, "nadie", "lo que sea", t0), { ok: false, reason: "invalid" });
+  assert.deepEqual(await auth.authenticate(d, "ana", "mal", t0), { ok: false, reason: "invalid" });
+  for (let i = 0; i < 3; i++) await auth.authenticate(d, "ana", "mal", t0);
+  const locked = await auth.authenticate(d, "ana", "mal", t0);
+  assert.ok(!locked.ok && locked.reason === "locked", "5 fallos seguidos bloquean");
+  const stillLocked = await auth.authenticate(d, "ana", ana.tempPassword, new Date(t0.getTime() + 60_000));
+  assert.ok(!stillLocked.ok && stillLocked.reason === "locked", "con la contraseña buena tampoco entra mientras dura el bloqueo");
+  assert.ok((await auth.authenticate(d, "ana", ana.tempPassword, new Date(t0.getTime() + 16 * 60_000))).ok, "pasado el bloqueo vuelve a entrar");
+  for (let i = 0; i < 3; i++) await auth.authenticate(d, "ana", "mal", t0);
+  await auth.authenticate(d, "ana", ana.tempPassword, t0); // un acierto reinicia la cuenta de fallos
+  for (let i = 0; i < 3; i++) await auth.authenticate(d, "ana", "mal", t0);
+  assert.ok((await auth.authenticate(d, "ana", ana.tempPassword, t0)).ok, "los fallos no se acumulan entre aciertos");
+
+  // Sesiones
+  const s1 = await auth.createSession(d, ana.user.id, t0);
+  assert.equal((await auth.getSessionUser(d, s1.token, new Date(t0.getTime() + 3600_000)))?.username, "ana");
+  assert.equal(await auth.getSessionUser(d, s1.token, new Date(t0.getTime() + 13 * 3600_000)), null, "sesión caducada");
+  assert.equal(await auth.getSessionUser(d, undefined, t0), null);
+  assert.equal(await auth.getSessionUser(d, s1.token + "x", t0), null);
+  const stored1 = await db.select().from(schema.staffSessions);
+  assert.ok(stored1.every((s) => s.tokenHash !== s1.token), "la base de datos solo guarda el hash del código de sesión");
+  await auth.destroySession(d, s1.token);
+  assert.equal(await auth.getSessionUser(d, s1.token, t0), null, "cerrar sesión la invalida");
+
+  // Cambio de contraseña propio
+  const sa = await auth.createSession(d, ana.user.id, t0);
+  const sb = await auth.createSession(d, ana.user.id, t0);
+  assert.ok(!(await auth.changeOwnPassword(d, ana.user.id, "incorrecta", "contraseña nueva larga", sa.token)).ok);
+  assert.ok(!(await auth.changeOwnPassword(d, ana.user.id, ana.tempPassword, "corta", sa.token)).ok, "contraseña nueva débil rechazada");
+  assert.ok(!(await auth.changeOwnPassword(d, ana.user.id, ana.tempPassword, ana.tempPassword, sa.token)).ok, "igual a la actual rechazada");
+  assert.ok((await auth.changeOwnPassword(d, ana.user.id, ana.tempPassword, "contraseña nueva larga", sa.token)).ok);
+  assert.equal((await auth.getSessionUser(d, sa.token, t0))?.mustChangePassword, false);
+  assert.equal(await auth.getSessionUser(d, sb.token, t0), null, "las demás sesiones se cierran al cambiar la contraseña");
+  assert.ok(!(await auth.authenticate(d, "ana", ana.tempPassword, t0)).ok, "la temporal deja de valer");
+  assert.ok((await auth.authenticate(d, "ana", "contraseña nueva larga", t0)).ok);
+
+  // Restablecer y desactivar
+  const reset = await auth.resetPassword(d, ana.user.id);
+  assert.ok(reset.ok);
+  assert.equal(await auth.getSessionUser(d, sa.token, t0), null, "restablecer cierra sus sesiones");
+  assert.equal((await auth.findStaffByUsername(d, "ana"))?.mustChangePassword, true);
+  assert.ok(!(await auth.setUserActive(d, eric.user.id, false)).ok, "no se puede desactivar al único propietario");
+  const sc = await auth.createSession(d, ana.user.id, t0);
+  assert.ok((await auth.setUserActive(d, ana.user.id, false)).ok);
+  assert.equal(await auth.getSessionUser(d, sc.token, t0), null, "desactivada: su sesión deja de valer");
+  assert.ok(!(await auth.authenticate(d, "ana", reset.ok ? reset.tempPassword : "", t0)).ok, "desactivada: no puede entrar");
+  assert.ok((await auth.setUserActive(d, ana.user.id, true)).ok);
+
+  // Actividad
+  await auth.logActivity(d, { id: ana.user.id, username: "ana" }, "Prueba", { detail: "x" });
+  const act = await auth.recentActivity(d, { limit: 5 });
+  assert.equal(act[0].username, "ana");
+  assert.equal(act[0].action, "Prueba");
+}
+console.log("✓ panel con usuarios: contraseñas con scrypt, bloqueo, sesiones, cambios y actividad");
+
+// Stock atómico, reserva de etiqueta y búsqueda de pedidos del panel.
+{
+  const { adjustStock, claimLabel, releaseLabel, listOrders, getOrderCounts } = await import("@/lib/db/admin");
+  const slug = "aove-bag-in-box-2l";
+  const before = (await getStock(d, [slug])).get(slug) ?? 0;
+  assert.equal(await adjustStock(d, slug, 5), before + 5);
+  assert.equal(await adjustStock(d, slug, -1000), 0, "el stock nunca baja de 0");
+  assert.equal(await adjustStock(d, slug, 3), 3);
+  await adminOrders.setStock(d, slug, before);
+  assert.equal(await adjustStock(d, "producto-nuevo", 4), 4, "crea la fila si no existía");
+  await db.delete(schema.stock).where(eq(schema.stock.slug, "producto-nuevo"));
+
+  const o = await createPendingOrder(d, { items: [{ slug: PICUAL, name: "Picual", unitPriceCents: 1200, quantity: 1 }], subtotalCents: 1200, shippingCents: 495, customer });
+  assert.equal(await claimLabel(d, o.id), false, "sin pagar no se reserva");
+  await markOrderPaid(d, o.id, paid(1695));
+  assert.equal(await claimLabel(d, o.id), true, "el primero reserva");
+  assert.equal(await claimLabel(d, o.id), false, "el segundo clic simultáneo no puede");
+  await releaseLabel(d, o.id);
+  assert.equal(await claimLabel(d, o.id), true, "liberada, se puede volver a reservar");
+  await releaseLabel(d, o.id);
+
+  assert.equal((await listOrders(d, "all", String(o.number))).length, 1, "búsqueda por número");
+  assert.equal((await listOrders(d, "all", `#${o.number}`)).length, 1, "búsqueda por #número");
+  assert.equal((await listOrders(d, "all", "cliente prueba")).length >= 1, true, "búsqueda por nombre");
+  assert.equal((await listOrders(d, "all", "100%_no")).length, 0, "los comodines no se interpretan");
+  assert.equal((await listOrders(d, "all", "zzz-no-existe")).length, 0);
+  const counts = await getOrderCounts(d);
+  assert.ok(counts.toShip >= 1);
+}
+console.log("✓ stock atómico, reserva de etiqueta (sin doble cobro) y búsqueda de pedidos");
+
+// Interruptor del panel: apagado por defecto (404) y reactivable con ADMIN_PANEL_ENABLED=true.
+{
+  const { adminEnabled } = await import("@/lib/admin/enabled");
   const { proxy } = await import("@/proxy");
   const { NextRequest } = await import("next/server");
-  const saved = { en: process.env.ADMIN_PANEL_ENABLED, pw: process.env.ADMIN_PASSWORD, sec: process.env.ADMIN_SESSION_SECRET };
-  process.env.ADMIN_PASSWORD = "contraseña-de-prueba";
-  process.env.ADMIN_SESSION_SECRET = "secreto-de-prueba-bastante-largo";
+  const saved = process.env.ADMIN_PANEL_ENABLED;
   const admin = (path: string) => proxy(new NextRequest(`https://aspasiaolive.com${path}`, { headers: { host: "aspasiaolive.com" } }));
   delete process.env.ADMIN_PANEL_ENABLED;
-  assert.ok(!adminEnabled() && !adminConfigured() && !passwordMatches("contraseña-de-prueba"), "panel apagado por defecto");
+  assert.ok(!adminEnabled(), "panel apagado por defecto");
   for (const flag of ["false", "0", "", "yes"]) {
     process.env.ADMIN_PANEL_ENABLED = flag;
     assert.ok(!adminEnabled(), `ADMIN_PANEL_ENABLED=${JSON.stringify(flag)} no lo activa`);
   }
   delete process.env.ADMIN_PANEL_ENABLED;
-  for (const path of ["/admin", "/admin/login", "/admin/stock", "/admin/pedidos/1"]) {
+  for (const path of ["/admin", "/admin/login", "/admin/stock", "/admin/personas", "/admin/pedidos/1"]) {
     assert.equal(admin(path).status, 404, `${path} responde 404 con el panel apagado`);
   }
   assert.notEqual(admin("/es").status, 404, "la tienda sigue funcionando");
   process.env.ADMIN_PANEL_ENABLED = "true";
-  assert.ok(adminEnabled() && adminConfigured() && passwordMatches("contraseña-de-prueba") && !passwordMatches("otra"), "activado: funciona");
-  assert.notEqual(admin("/admin/login").status, 404, "activado: /admin existe");
-  for (const [k, v] of [["ADMIN_PANEL_ENABLED", saved.en], ["ADMIN_PASSWORD", saved.pw], ["ADMIN_SESSION_SECRET", saved.sec]] as const) {
-    if (v === undefined) delete process.env[k]; else process.env[k] = v;
-  }
+  assert.ok(adminEnabled());
+  const res = admin("/admin/login");
+  assert.notEqual(res.status, 404, "activado: /admin existe");
+  assert.equal(res.headers.get("cache-control"), "no-store", "el panel no se cachea");
+  assert.match(res.headers.get("x-robots-tag") ?? "", /noindex/);
+  if (saved === undefined) delete process.env.ADMIN_PANEL_ENABLED; else process.env.ADMIN_PANEL_ENABLED = saved;
 }
 console.log("✓ panel de administración desactivado por defecto (404) y reactivable con ADMIN_PANEL_ENABLED=true");
 
@@ -499,6 +604,22 @@ assert.equal(bad({ state: "" }), msgs.province);
 assert.equal(parseCustomer(null, msgs).ok, false);
 console.log("✓ datos del cliente: validación y envíos solo a la península");
 
+// Tarifa de envío: dos zonas por código postal y tramos de 5 kg de paquete (productos + caja)
+assert.equal(shippingCents(1200, 1000), SHIPPING_BASE_CENTS, "sin código postal: tarifa general");
+for (const cp of ["08001", "17001", "28001", "46001", "48001", "50001", "30001", "4100", "", "abcde"]) {
+  assert.equal(shippingCents(1200, 1000, cp), SHIPPING_BASE_CENTS, `zona general: ${cp}`);
+}
+for (const cp of ["04001", "06001", "10001", "11001", "14001", "15001", "18001", "21001", "23001", "27001", "29001", "32001", "33001", "36001", "41001"]) {
+  assert.ok(isFarZone(cp), `zona lejana: ${cp}`);
+  assert.equal(shippingCents(1200, 1000, cp), SHIPPING_FAR_CENTS);
+}
+assert.equal(shippingCents(4800, 4000), SHIPPING_BASE_CENTS, "4 botellas: paquete de 4,5 kg, primer tramo");
+assert.equal(shippingCents(6000, 5000), SHIPPING_BASE_CENTS + SHIPPING_STEP_CENTS, "5 botellas: paquete de 5,5 kg, segundo tramo");
+assert.equal(shippingCents(6000, 5000, "41001"), SHIPPING_FAR_CENTS + SHIPPING_STEP_CENTS);
+assert.equal(shippingCents(12000, 9000), SHIPPING_BASE_CENTS + SHIPPING_STEP_CENTS, "9 botellas: paquete de 9,5 kg, segundo tramo");
+assert.equal(shippingCents(12000, 10000), SHIPPING_BASE_CENTS + 2 * SHIPPING_STEP_CENTS, "10 botellas: paquete de 10,5 kg, tercer tramo");
+console.log("✓ tarifa de envío por zonas y tramos de peso");
+
 // Flujo completo: carrito -> pedido pendiente -> datos para el banco -> notificación del banco -> pagado
 const SITE = "https://aspasiaolive.es";
 const cartBody = { items: [{ slug: PICUAL, qty: 2 }], lang: "ca", accepted: true, customer: base };
@@ -525,7 +646,7 @@ const created = await createCheckout(d, redsys, cartBody, SITE);
 assert.equal(created.status, 200);
 const payForm = (created.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys;
 const asked = JSON.parse(Buffer.from(payForm.fields.Ds_MerchantParameters, "base64").toString());
-assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1200 + 495), "el importe sale del catálogo del servidor");
+assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1200 + SHIPPING_FAR_CENTS), "el importe sale del catálogo del servidor (Jaén = zona lejana)");
 assert.equal(asked.DS_MERCHANT_CONSUMERLANGUAGE, "003");
 assert.equal(payForm.fields.Ds_Signature, referenceSignature(payForm.fields.Ds_MerchantParameters, asked.DS_MERCHANT_ORDER, redsys.secretKey));
 const refNumber = orderNumberFromRef(asked.DS_MERCHANT_ORDER)!;
@@ -654,7 +775,7 @@ console.log("✓ envia: direcciones, petición, errores del API y guardado de la
   const full = (await adminOrders.getOrderDetail(d, shipOrderId))!;
   const input = shipmentInputForOrder(full.order, full.items);
   const expectedGrams = full.items.reduce((sum, i) => sum + (products.find((p) => p.slug === i.productSlug)?.weightGrams ?? 0) * i.quantity, 0);
-  assert.equal(input.weightGrams, expectedGrams, "peso = suma de los pesos de cada producto por unidades");
+  assert.equal(input.weightGrams, parcelWeightGrams(expectedGrams), "peso = productos por unidades + caja");
   assert.ok(input.weightGrams > 0);
   assert.equal(input.declaredValueCents, full.order.subtotalCents, "el valor declarado es el de la mercancía, sin envío");
   assert.equal(input.origin.postalCode, "17220", "el origen es la finca");

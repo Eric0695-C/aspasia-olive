@@ -280,7 +280,7 @@ export const legalEs: LegalSet = {
         items: [
           "**Ámbito:** actualmente solo España peninsular. No realizamos envíos a Baleares, Canarias, Ceuta, Melilla ni al extranjero.",
           "**País de envío y devolución:** enviamos desde España ({{address}}) y las devoluciones se reciben en esa misma dirección, en España.",
-          "**Gastos de envío:** {{shippingBase}} por pedido hasta 5 kg, más {{shippingExtra}} por cada kilo adicional (o fracción) por encima de 5 kg. Los gastos se muestran siempre desglosados en el carrito antes de pagar y están incluidos en el total que se carga en tu tarjeta. De momento no ofrecemos envío gratuito.",
+          "**Gastos de envío:** {{shippingBase}} por pedido ({{shippingFar}} si el destino es Andalucía, Galicia, Asturias o Extremadura) para paquetes de hasta 5 kg, más {{shippingStep}} por cada tramo adicional de 5 kg (o fracción) del paquete. Los gastos se muestran siempre desglosados en el carrito antes de pagar y están incluidos en el total que se carga en tu tarjeta. De momento no ofrecemos envío gratuito.",
           "**Aduanas, aranceles e impuestos adicionales:** ninguno. Solo vendemos con entrega en España peninsular, por lo que el envío no tiene trámites aduaneros ni costes de aduana; el IVA ya está incluido en los precios y en los gastos de envío.",
           "**Costes de devolución:** consulta la página de [desistimiento y devoluciones](/desistimiento).",
           "**Plazo de entrega:** depende de la disponibilidad del transportista y de tu dirección. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",

@@ -76,7 +76,7 @@ export async function createCheckout(
     if (item.quantity > (available.get(item.slug) ?? 0)) return fail(409, dict.api.noStock(item.name));
   }
 
-  const ship = shippingCents(subtotal, weight);
+  const ship = shippingCents(subtotal, weight, parsed.customer.postalCode);
   const order = await createPendingOrder(db, {
     items: orderItems,
     subtotalCents: subtotal,

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import { getLegalDoc, type LegalDocKey } from "@/lib/i18n/legal";
 import { formatEUR } from "@/lib/money";
-import { SHIPPING_BASE_CENTS, SHIPPING_PER_EXTRA_KG_CENTS } from "@/lib/shipping";
+import { SHIPPING_BASE_CENTS, SHIPPING_FAR_CENTS, SHIPPING_STEP_CENTS } from "@/lib/shipping";
 import { BUSINESS, SITE_NAME } from "@/lib/site";
 
 function variables(lang: Locale): Record<string, string> {
@@ -20,7 +20,8 @@ function variables(lang: Locale): Record<string, string> {
     domain: BUSINESS.domain,
     siteName: SITE_NAME,
     shippingBase: formatEUR(SHIPPING_BASE_CENTS, lang),
-    shippingExtra: formatEUR(SHIPPING_PER_EXTRA_KG_CENTS, lang),
+    shippingFar: formatEUR(SHIPPING_FAR_CENTS, lang),
+    shippingStep: formatEUR(SHIPPING_STEP_CENTS, lang),
   };
 }
 
