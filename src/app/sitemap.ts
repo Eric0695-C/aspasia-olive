@@ -3,7 +3,7 @@ import { intlLocale, locales } from "@/lib/i18n/config";
 import { listedProducts } from "@/lib/products";
 import { getSiteUrl } from "@/lib/seo";
 
-const staticPaths = ["", "/aviso-legal", "/privacidad", "/cookies", "/condiciones", "/desistimiento"];
+const staticPaths = ["", "/aviso-legal", "/privacidad", "/cookies", "/condiciones"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();

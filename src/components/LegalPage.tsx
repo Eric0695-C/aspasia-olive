@@ -69,15 +69,6 @@ export function LegalPage({ lang, doc }: { lang: Locale; doc: LegalDocKey }) {
                   ))}
               </ul>
             );
-          case "form":
-            return (
-              <div key={i} className="space-y-2 rounded-lg border border-black/10 bg-white p-4">
-                {block.lines.map((line, j) => (
-                  <p key={j}>{inline(line)}</p>
-                ))}
-                {block.note && <p className="text-xs text-black/60">{block.note}</p>}
-              </div>
-            );
         }
       })}
     </article>

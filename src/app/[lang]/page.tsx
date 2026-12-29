@@ -16,7 +16,7 @@ function volumeMl(format: string): number | null {
   return m[2].toLowerCase() === "l" ? n * 1000 : n;
 }
 
-// Iconos de las garantías, en el mismo orden que home.trust del diccionario: envío, desistimiento, pago seguro.
+// Iconos de las garantías, en el mismo orden que home.trust del diccionario: envío, pago seguro.
 const TRUST_ICONS = [
   // camión
   <>
@@ -24,11 +24,6 @@ const TRUST_ICONS = [
     <path d="M13 9.5h4l3 3v3h-7z" />
     <circle cx="7" cy="17" r="1.8" />
     <circle cx="16.5" cy="17" r="1.8" />
-  </>,
-  // flecha de devolución
-  <>
-    <path d="M9 14 4 9l5-5" />
-    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
   </>,
   // candado
   <>
@@ -133,7 +128,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       {/* Garantías */}
       <section className="full-bleed border-b border-black/10 bg-olive-50 py-8">
-        <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
+        <ul className="grid gap-5 md:grid-cols-2 md:gap-8">
           {h.trust.map((t, i) => (
             <li key={t.title} className="flex items-start gap-4">
               <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-olive-100 text-olive-700">

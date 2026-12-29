@@ -120,7 +120,6 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             <Link href={`/${lang}/privacidad`} className="hover:underline">{f.privacy}</Link>
             <Link href={`/${lang}/cookies`} className="hover:underline">{f.cookies}</Link>
             <Link href={`/${lang}/condiciones`} className="hover:underline">{f.terms}</Link>
-            <Link href={`/${lang}/desistimiento`} className="hover:underline">{f.withdrawal}</Link>
           </nav>
           <p className="mb-2">
             {f.contact}{" "}

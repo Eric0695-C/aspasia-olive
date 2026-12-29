@@ -8,11 +8,10 @@
 export type LegalBlock =
   | { type: "h2"; text: string }
   | { type: "p"; text: string }
-  | { type: "ul"; items: string[] }
-  | { type: "form"; lines: string[]; note?: string }; // recuadro con el formulario de desistimiento
+  | { type: "ul"; items: string[] };
 
 export type LegalDoc = { title: string; blocks: LegalBlock[] };
 
-export const legalDocKeys = ["aviso", "privacidad", "cookies", "condiciones", "desistimiento"] as const;
+export const legalDocKeys = ["aviso", "privacidad", "cookies", "condiciones"] as const;
 export type LegalDocKey = (typeof legalDocKeys)[number];
 export type LegalSet = Record<LegalDocKey, LegalDoc>;

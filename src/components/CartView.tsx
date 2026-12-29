@@ -242,13 +242,6 @@ export function CartView({
                   {f.privacyLabel}
                 </Link>
               ),
-            })}{" "}
-            {withLinks(f.withdrawal, {
-              link: (
-                <Link href={`/${lang}/desistimiento`} target="_blank" className="underline">
-                  {f.withdrawalLink}
-                </Link>
-              ),
             })}
           </span>
         </label>

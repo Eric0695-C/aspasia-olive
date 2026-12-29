@@ -649,7 +649,7 @@ const created = await createCheckout(d, redsys, cartBody, SITE);
 assert.equal(created.status, 200);
 const payForm = (created.body as { redsys: ReturnType<typeof buildPaymentForm> }).redsys;
 const asked = JSON.parse(Buffer.from(payForm.fields.Ds_MerchantParameters, "base64").toString());
-assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * 1200 + SHIPPING_FAR_CENTS), "el importe sale del catálogo del servidor (Jaén = zona lejana)");
+assert.equal(asked.DS_MERCHANT_AMOUNT, String(2 * products.find((p) => p.slug === PICUAL)!.priceCents + SHIPPING_FAR_CENTS), "el importe sale del catálogo del servidor (Jaén = zona lejana)");
 assert.equal(asked.DS_MERCHANT_CONSUMERLANGUAGE, "003");
 assert.equal(payForm.fields.Ds_Signature, referenceSignature(payForm.fields.Ds_MerchantParameters, asked.DS_MERCHANT_ORDER, redsys.secretKey));
 const refNumber = orderNumberFromRef(asked.DS_MERCHANT_ORDER)!;
@@ -901,14 +901,13 @@ console.log("✓ envia: direcciones, petición, errores del API y guardado de la
 for (const dict of [es, ca]) {
   const t = dict.common;
   assert.deepEqual(stockDisplay(120, t), { text: t.inStock, tone: "ok", soldOut: false });
-  assert.deepEqual(stockDisplay(10, t), { text: t.lowStock.replace("{n}", "10"), tone: "low", soldOut: false });
-  assert.deepEqual(stockDisplay(1, t), { text: t.lowStockOne, tone: "low", soldOut: false });
+  assert.deepEqual(stockDisplay(10, t), { text: t.inStock, tone: "ok", soldOut: false }, "con pocas unidades también solo dice En stock");
+  assert.deepEqual(stockDisplay(1, t), { text: t.inStock, tone: "ok", soldOut: false }, "nunca se muestra la cifra");
   assert.deepEqual(stockDisplay(0, t), { text: t.soldOut, tone: "soldOut", soldOut: true });
   assert.equal(stockDisplay(-2, t).soldOut, true, "stock negativo = agotado");
   assert.deepEqual(stockDisplay(undefined, t), { text: null, tone: "ok", soldOut: false }, "sin datos: no bloquea la compra");
-  assert.ok(t.lowStock.includes("{n}"));
 }
-console.log("✓ tienda: textos de stock (en stock, pocas unidades, agotado)");
+console.log("✓ tienda: textos de stock (en stock sin cifras, agotado)");
 
 // Mini panel local (src/lib/panel.ts): seguridad del servidor local y acciones sobre pedidos y stock.
 {

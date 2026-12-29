@@ -23,7 +23,7 @@ async function StockBuyInner({ slug, lang, align }: { slug: string; lang: Locale
   const t = getDictionary(lang).common;
   const stock = await loadStock();
   const { text, tone, soldOut } = stockDisplay(stock?.get(slug), t);
-  const color = { ok: "text-olive-700", low: "text-amber-700", soldOut: "text-red-700" }[tone];
+  const color = { ok: "text-olive-700", soldOut: "text-red-700" }[tone];
   return (
     <div className={`flex flex-col gap-2 ${align === "end" ? "items-stretch sm:text-right" : "items-start"}`}>
       {text && <p className={`text-xs font-medium ${color}`}>{text}</p>}
@@ -32,7 +32,7 @@ async function StockBuyInner({ slug, lang, align }: { slug: string; lang: Locale
   );
 }
 
-/** Botón de compra con el stock en vivo: "En stock", "Quedan N unidades" o "Agotado" (botón desactivado). */
+/** Botón de compra con el stock en vivo: "En stock" o "Agotado" (botón desactivado). */
 export function StockBuy({ slug, lang, align = "start" }: { slug: string; lang: Locale; align?: "start" | "end" }) {
   const t = getDictionary(lang).common;
   return (

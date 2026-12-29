@@ -26,7 +26,6 @@ export const es = {
     ctaSecondary: "Nuestra historia",
     trust: [
       { title: "Envío a toda España peninsular", text: "Con número de seguimiento del pedido." },
-      { title: "14 días de desistimiento", text: "Puedes desistir de tu compra sin dar explicaciones." },
       { title: "Pago seguro", text: "Con tarjeta, en la pasarela segura de Banco Sabadell." },
     ],
     productsTitle: "Nuestros aceites",
@@ -115,8 +114,6 @@ export const es = {
     addToCart: "Añadir al carrito",
     buyNow: "Comprar ahora",
     inStock: "En stock",
-    lowStockOne: "Queda 1 unidad",
-    lowStock: "Quedan {n} unidades", // {n} se sustituye por las unidades disponibles
     soldOut: "Agotado",
     format: "Formato",
     harvest: "Cosecha",
@@ -166,8 +163,6 @@ export const es = {
       accept: "He leído y acepto las {terms} y la {privacy}.",
       termsLabel: "Condiciones de venta",
       privacyLabel: "Política de privacidad",
-      withdrawal: "Tienes derecho a desistir en 14 días ({link}).",
-      withdrawalLink: "más información",
     },
     unexpectedError: "Error inesperado",
     couldNotStart: "No se pudo iniciar el pago",
@@ -183,7 +178,6 @@ export const es = {
     privacy: "Privacidad",
     cookies: "Cookies",
     terms: "Condiciones de venta",
-    withdrawal: "Desistimiento",
     contact: "¿Dudas con tu pedido? Escríbenos a",
     shippingNote: "Envíos solo a España peninsular por ahora.",  },
   notFound: {

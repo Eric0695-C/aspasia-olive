@@ -28,7 +28,6 @@ export const ca: Dictionary = {
     ctaSecondary: "La nostra història",
     trust: [
       { title: "Enviament a tota Espanya peninsular", text: "Amb número de seguiment de la comanda." },
-      { title: "14 dies de desistiment", text: "Pots desistir de la compra sense donar explicacions." },
       { title: "Pagament segur", text: "Amb targeta, a la passarel·la segura de Banc Sabadell." },
     ],
     productsTitle: "Els nostres olis",
@@ -114,8 +113,6 @@ export const ca: Dictionary = {
     addToCart: "Afegeix a la cistella",
     buyNow: "Compra ara",
     inStock: "En estoc",
-    lowStockOne: "Queda 1 unitat",
-    lowStock: "Queden {n} unitats", // {n} se substitueix per les unitats disponibles
     soldOut: "Esgotat",
     format: "Format",
     harvest: "Collita",
@@ -165,8 +162,6 @@ export const ca: Dictionary = {
       accept: "He llegit i accepto les {terms} i la {privacy}.",
       termsLabel: "Condicions de venda",
       privacyLabel: "Política de privacitat",
-      withdrawal: "Tens dret a desistir en 14 dies ({link}).",
-      withdrawalLink: "més informació",
     },
     unexpectedError: "Error inesperat",
     couldNotStart: "No s'ha pogut iniciar el pagament",
@@ -182,7 +177,6 @@ export const ca: Dictionary = {
     privacy: "Privacitat",
     cookies: "Galetes",
     terms: "Condicions de venda",
-    withdrawal: "Desistiment",
     contact: "Dubtes amb la teva comanda? Escriu-nos a",
     shippingNote: "Enviaments només a Espanya peninsular de moment.",  },
   notFound: {

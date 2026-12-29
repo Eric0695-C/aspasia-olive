@@ -87,35 +87,24 @@ const ASPASIA_FOTOS: ProductImage[] = [
   },
 ];
 
-// TODO: estas imágenes parecen renders/ilustraciones (caja bag-in-box "Mas Rigau" de 2 L), no fotos del envase real,
-// y el nombre y el formato no coinciden con los datos de ejemplo de este producto (Arbequina, 500 ml).
-// Antes de publicar: usar fotos reales y poner el nombre, formato, precio y peso correctos.
-const MAS_RIGAU_FOTOS: ProductImage[] = [
+// Fotos del bag in box de 2 L.
+const BAG_IN_BOX_FOTOS: ProductImage[] = [
   {
-    src: "/products/mas-rigau-olivos.jpg",
+    src: "/products/aspasia-bag-in-box-1.jpg",
     width: 1312,
     height: 1199,
     alt: {
-      es: "Caja de aceite de oliva virgen extra Mas Rigau de 2 litros con grifo, entre olivos y un cuenco de aceitunas",
-      ca: "Caixa d'oli d'oliva verge extra Mas Rigau de 2 litres amb aixeta, entre oliveres i un bol d'olives",
+      es: "Caja bag in box de aceite de oliva virgen extra Aspasia de 2 litros con grifo, entre olivos y un cuenco de aceitunas",
+      ca: "Caixa bag in box d'oli d'oliva verge extra Aspasia de 2 litres amb aixeta, entre oliveres i un bol d'olives",
     },
   },
   {
-    src: "/products/mas-rigau-caja.jpg",
+    src: "/products/aspasia-bag-in-box-2.jpg",
     width: 1312,
     height: 1199,
     alt: {
-      es: "Caja Mas Rigau de aceite de oliva virgen extra sobre una mesa de madera, con una botella de aceite al fondo",
-      ca: "Caixa Mas Rigau d'oli d'oliva verge extra sobre una taula de fusta, amb una ampolla d'oli al fons",
-    },
-  },
-  {
-    src: "/products/mas-rigau-lateral.jpg",
-    width: 1024,
-    height: 1536,
-    alt: {
-      es: "Lateral de la caja Mas Rigau con el dibujo de una rama de olivo y el grifo dosificador",
-      ca: "Lateral de la caixa Mas Rigau amb el dibuix d'una branca d'olivera i l'aixeta dosificadora",
+      es: "Caja bag in box Aspasia de aceite de oliva virgen extra de 2 litros sobre una mesa de madera, con una botella de aceite y ramas de olivo",
+      ca: "Caixa bag in box Aspasia d'oli d'oliva verge extra de 2 litres sobre una taula de fusta, amb una ampolla d'oli i branques d'olivera",
     },
   },
 ];
@@ -141,13 +130,13 @@ export const products: Product[] = [
       es: "Aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca en Sant Feliu de Guíxols.",
       ca: "Oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca a Sant Feliu de Guíxols.",
     },
-    priceCents: 1200,
+    priceCents: 1500,
     weightGrams: 1000,
     initialStock: 120,
   },
   {
     slug: "aove-bag-in-box-2l",
-    images: MAS_RIGAU_FOTOS,
+    images: BAG_IN_BOX_FOTOS,
     name: {
       es: "Aceite de oliva virgen extra Aspasia en bag in box",
       ca: "Oli d'oliva verge extra Aspasia en bag in box",
@@ -160,7 +149,7 @@ export const products: Product[] = [
       es: "El mismo aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca, en caja bag in box de 2 litros con grifo dosificador.",
       ca: "El mateix oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca, en caixa bag in box de 2 litres amb aixeta dosificadora.",
     },
-    priceCents: 3600,
+    priceCents: 3000,
     weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)
     initialStock: 120,
   },

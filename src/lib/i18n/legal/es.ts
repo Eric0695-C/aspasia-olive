@@ -238,7 +238,7 @@ export const legalEs: LegalSet = {
       { type: "h2", text: "1. Identificación del vendedor" },
       {
         type: "p",
-        text: "Vendedor: {{legalName}}{{taxIdComma}}, con domicilio en {{address}}. Contacto: {{email}} · {{phone}}. Estas condiciones regulan la compra de productos en {{domain}} y se aplican junto con el [aviso legal](/aviso-legal), la [política de privacidad](/privacidad) y la información de [desistimiento](/desistimiento). Al hacer un pedido declaras haberlas leído y aceptado.",
+        text: "Vendedor: {{legalName}}{{taxIdComma}}, con domicilio en {{address}}. Contacto: {{email}} · {{phone}}. Estas condiciones regulan la compra de productos en {{domain}} y se aplican junto con el [aviso legal](/aviso-legal) y la [política de privacidad](/privacidad). Al hacer un pedido declaras haberlas leído y aceptado.",
       },
       { type: "h2", text: "2. Quién puede comprar" },
       {
@@ -279,10 +279,9 @@ export const legalEs: LegalSet = {
         type: "ul",
         items: [
           "**Ámbito:** actualmente solo España peninsular. No realizamos envíos a Baleares, Canarias, Ceuta, Melilla ni al extranjero.",
-          "**País de envío y devolución:** enviamos desde España ({{address}}) y las devoluciones se reciben en esa misma dirección, en España.",
+          "**País de envío:** enviamos desde España ({{address}}).",
           "**Gastos de envío:** {{shippingBase}} por pedido ({{shippingFar}} si el destino es Andalucía, Galicia, Asturias o Extremadura) para paquetes de hasta 5 kg, más {{shippingStep}} por cada tramo adicional de 5 kg (o fracción) del paquete. Los gastos se muestran siempre desglosados en el carrito antes de pagar y están incluidos en el total que se carga en tu tarjeta. De momento no ofrecemos envío gratuito.",
           "**Aduanas, aranceles e impuestos adicionales:** ninguno. Solo vendemos con entrega en España peninsular, por lo que el envío no tiene trámites aduaneros ni costes de aduana; el IVA ya está incluido en los precios y en los gastos de envío.",
-          "**Costes de devolución:** consulta la página de [desistimiento y devoluciones](/desistimiento).",
           "**Plazo de entrega:** depende de la disponibilidad del transportista y de tu dirección. Salvo pacto en contrario, nunca superará los 30 días naturales desde la celebración del contrato.",
           "**Transportista:** los envíos se realizan a través de Envia (envia.com) y el transportista queda sujeto a disponibilidad. Recibirás por correo el número de seguimiento cuando el pedido salga.",
           "**Entrega:** en la dirección que indiques. Si no hay nadie, el transportista dejará aviso o contactará contigo. Si el pedido no puede entregarse por causas que te sean imputables (dirección errónea, ausencia reiterada), podremos repercutirte los costes de un nuevo envío.",
@@ -292,107 +291,40 @@ export const legalEs: LegalSet = {
         type: "p",
         text: "**Revisa el paquete al recibirlo.** Si presenta daños visibles, indícalo en el albarán del transportista, haz una foto y avísanos lo antes posible en {{email}} para que podamos reclamar al transportista y reponerte el producto.",
       },
-      { type: "h2", text: "8. Derecho de desistimiento" },
-      {
-        type: "p",
-        text: "Como consumidor, tienes derecho a desistir del contrato en un plazo de 14 días naturales desde la recepción del pedido, sin necesidad de justificación. Las condiciones, las excepciones y el modelo de formulario están en la página de [desistimiento y devoluciones](/desistimiento).",
-      },
-      { type: "h2", text: "9. Garantía legal de conformidad" },
+      { type: "h2", text: "8. Garantía legal de conformidad" },
       {
         type: "p",
         text: "Los productos están cubiertos por la garantía legal de conformidad prevista en el Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios. Si recibes un producto que no se ajusta a lo contratado (por ejemplo, un envase defectuoso o un aceite en mal estado), contacta con nosotros en {{email}} y lo repararemos, sustituiremos, rebajaremos el precio o resolveremos el contrato según corresponda. Ten en cuenta que el aceite es un producto con fecha de consumo preferente, que debe conservarse en un lugar fresco, seco y protegido de la luz.",
       },
-      { type: "h2", text: "10. Facturación" },
+      { type: "h2", text: "9. Facturación" },
       {
         type: "p",
         text: "Emitimos factura de cada pedido y te la enviamos por correo electrónico, en formato PDF, junto con la confirmación. Aceptas recibirla en formato electrónico.",
       },
-      { type: "h2", text: "11. Atención al cliente y reclamaciones" },
+      { type: "h2", text: "10. Atención al cliente y reclamaciones" },
       {
         type: "p",
         text: "Para cualquier consulta, incidencia o reclamación puedes escribirnos a {{email}} o llamarnos al {{phone}}. Disponemos de hojas de reclamaciones.",
       },
-      { type: "h2", text: "12. Fuerza mayor" },
+      { type: "h2", text: "11. Fuerza mayor" },
       {
         type: "p",
         text: "No seremos responsables de retrasos o incumplimientos causados por circunstancias fuera de nuestro control razonable (huelgas, inclemencias, incidencias graves del transporte, cosechas afectadas, etc.). En ese caso te informaremos y, si lo prefieres, podrás cancelar el pedido y recuperar el importe.",
       },
-      { type: "h2", text: "13. Protección de datos" },
+      { type: "h2", text: "12. Protección de datos" },
       {
         type: "p",
         text: "Tratamos tus datos conforme a nuestra [política de privacidad](/privacidad).",
       },
-      { type: "h2", text: "14. Modificación de las condiciones" },
+      { type: "h2", text: "13. Modificación de las condiciones" },
       {
         type: "p",
         text: "Podemos modificar estas condiciones. Se aplicará a cada pedido la versión vigente en el momento de realizarlo.",
       },
-      { type: "h2", text: "15. Legislación y jurisdicción" },
+      { type: "h2", text: "14. Legislación y jurisdicción" },
       {
         type: "p",
         text: "Estas condiciones se rigen por la legislación española. Si eres consumidor, serán competentes los juzgados y tribunales de tu domicilio, conforme a la normativa aplicable.",
-      },
-    ],
-  },
-
-  desistimiento: {
-    title: "Derecho de desistimiento y devoluciones",
-    blocks: [
-      { type: "p", text: "Última actualización: 22 de diciembre de 2026." },
-      { type: "h2", text: "Tu derecho" },
-      {
-        type: "p",
-        text: "Si eres consumidor, tienes derecho a desistir de este contrato en un plazo de 14 días naturales sin necesidad de justificación. El plazo vence 14 días naturales después del día en que tú, o un tercero que designes (distinto del transportista), adquiráis la posesión material de los bienes. Si el pedido se entrega en envíos separados, el plazo cuenta desde la recepción del último bien.",
-      },
-      { type: "h2", text: "Cómo ejercerlo" },
-      {
-        type: "p",
-        text: "Para ejercer el derecho de desistimiento debes notificárnoslo mediante una declaración inequívoca (por ejemplo, un correo electrónico) a {{legalName}}, {{address}}, {{email}}. Puedes usar el modelo de formulario de más abajo, aunque no es obligatorio. Para cumplir el plazo basta con que envíes la comunicación antes de que venza. Te confirmaremos la recepción por correo.",
-      },
-      { type: "h2", text: "Devolución del producto" },
-      {
-        type: "ul",
-        items: [
-          "Debes devolvernos los bienes sin demora indebida y, en cualquier caso, en un plazo máximo de 14 días naturales desde que nos comuniques tu decisión.",
-          "**Los costes directos de devolución corren a cargo del consumidor**, es decir, lo que te cobre el transportista o el servicio postal que elijas para enviarnos el producto. No cobramos ningún importe adicional (ni gastos de gestión, ni aduanas, que no existen en envíos dentro de España). Antes de enviarlo, escríbenos para indicarte cómo hacerlo.",
-          "**Dirección y país de devolución:** el producto se devuelve a {{legalName}}, {{address}} (España). Solo aceptamos devoluciones enviadas desde España peninsular, que es el único ámbito en el que vendemos.",
-          "Si el producto llega dañado o no es conforme, **los costes de devolución y de reposición corren a nuestro cargo** (ver más abajo).",
-          "Embala bien el producto (es de vidrio o va en caja con grifo) y conserva el envase original. Respondes de la disminución de valor de los bienes resultante de una manipulación distinta a la necesaria para comprobar su naturaleza y funcionamiento.",
-        ],
-      },
-      { type: "h2", text: "Reembolso" },
-      {
-        type: "ul",
-        items: [
-          "Te reembolsaremos todos los pagos recibidos, incluidos los gastos de envío estándar de la entrega inicial, sin demora indebida y a más tardar 14 días naturales desde que nos informes de tu decisión.",
-          "Podemos retener el reembolso hasta haber recibido los bienes o hasta que presentes una prueba de su devolución, según qué condición se cumpla primero.",
-          "Usaremos el mismo medio de pago que empleaste en la compra, sin coste adicional para ti. Si elegiste un tipo de entrega más caro que el estándar, no reembolsamos el coste adicional.",
-        ],
-      },
-      { type: "h2", text: "Excepciones" },
-      {
-        type: "p",
-        text: "De acuerdo con el artículo 103 del Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios, no hay derecho de desistimiento, entre otros casos, en los bienes precintados que no sean aptos para ser devueltos por razones de protección de la salud o de higiene y que hayan sido desprecintados tras la entrega. Por ello **no podemos aceptar la devolución de botellas o cajas abiertas, desprecintadas o ya iniciadas.**",
-      },
-      { type: "h2", text: "Producto dañado o no conforme" },
-      {
-        type: "p",
-        text: "Esto no es un desistimiento: si el producto llega roto, en mal estado o no es el que pediste, escríbenos a {{email}} con una foto y te lo repondremos o reembolsaremos sin coste para ti. Consulta la garantía legal en las [condiciones de venta](/condiciones).",
-      },
-      { type: "h2", text: "Modelo de formulario de desistimiento" },
-      { type: "p", text: "(Solo debe cumplimentar y enviar este formulario si desea desistir del contrato.)" },
-      {
-        type: "form",
-        lines: [
-          "A la atención de {{legalName}}, {{address}}, {{email}}:",
-          "Por la presente le comunico que desisto de mi contrato de venta del siguiente bien: ______________________",
-          "Pedido el / recibido el (*): ______________________",
-          "Nombre del consumidor: ______________________",
-          "Domicilio del consumidor: ______________________",
-          "Firma del consumidor (solo si el presente formulario se notifica en papel): ______",
-          "Fecha: ______________________",
-        ],
-        note: "(*) Táchese lo que no proceda.",
       },
     ],
   },

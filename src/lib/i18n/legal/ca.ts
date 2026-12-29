@@ -239,7 +239,7 @@ export const legalCa: LegalSet = {
       { type: "h2", text: "1. Identificació del venedor" },
       {
         type: "p",
-        text: "Venedor: {{legalName}}{{taxIdComma}}, amb domicili a {{address}}. Contacte: {{email}} · {{phone}}. Aquestes condicions regulen la compra de productes a {{domain}} i s'apliquen juntament amb l'[avís legal](/aviso-legal), la [política de privacitat](/privacidad) i la informació de [desistiment](/desistimiento). En fer una comanda declares haver-les llegit i acceptat.",
+        text: "Venedor: {{legalName}}{{taxIdComma}}, amb domicili a {{address}}. Contacte: {{email}} · {{phone}}. Aquestes condicions regulen la compra de productes a {{domain}} i s'apliquen juntament amb l'[avís legal](/aviso-legal) i la [política de privacitat](/privacidad). En fer una comanda declares haver-les llegit i acceptat.",
       },
       { type: "h2", text: "2. Qui pot comprar" },
       {
@@ -280,10 +280,9 @@ export const legalCa: LegalSet = {
         type: "ul",
         items: [
           "**Àmbit:** actualment només Espanya peninsular. No fem enviaments a les Illes Balears, Canàries, Ceuta, Melilla ni a l'estranger.",
-          "**País d'enviament i devolució:** enviem des d'Espanya ({{address}}) i les devolucions es reben en aquesta mateixa adreça, a Espanya.",
+          "**País d'enviament:** enviem des d'Espanya ({{address}}).",
           "**Despeses d'enviament:** {{shippingBase}} per comanda ({{shippingFar}} si la destinació és Andalusia, Galícia, Astúries o Extremadura) per a paquets de fins a 5 kg, més {{shippingStep}} per cada tram addicional de 5 kg (o fracció) del paquet. Les despeses es mostren sempre desglossades al carret abans de pagar i estan incloses en el total que es carrega a la teva targeta. De moment no oferim enviament gratuït.",
           "**Duanes, aranzels i impostos addicionals:** cap. Només venem amb lliurament a l'Espanya peninsular, per la qual cosa l'enviament no té tràmits duaners ni costos de duana; l'IVA ja està inclòs en els preus i en les despeses d'enviament.",
-          "**Costos de devolució:** consulta la pàgina de [desistiment i devolucions](/desistimiento).",
           "**Termini de lliurament:** depèn de la disponibilitat del transportista i de la teva adreça. Tret de pacte en contra, mai no superarà els 30 dies naturals des de la celebració del contracte.",
           "**Transportista:** els enviaments es fan a través d'Envia (envia.com) i el transportista queda subjecte a disponibilitat. Rebràs per correu el número de seguiment quan la comanda surti.",
           "**Lliurament:** a l'adreça que indiquis. Si no hi ha ningú, el transportista deixarà avís o es posarà en contacte amb tu. Si la comanda no es pot lliurar per causes que et siguin imputables (adreça errònia, absència reiterada), podrem repercutir-te els costos d'un nou enviament.",
@@ -293,107 +292,40 @@ export const legalCa: LegalSet = {
         type: "p",
         text: "**Revisa el paquet en rebre'l.** Si presenta danys visibles, indica-ho a l'albarà del transportista, fes una foto i avisa'ns com més aviat millor a {{email}} perquè puguem reclamar al transportista i reposar-te el producte.",
       },
-      { type: "h2", text: "8. Dret de desistiment" },
-      {
-        type: "p",
-        text: "Com a consumidor, tens dret a desistir del contracte en un termini de 14 dies naturals des de la recepció de la comanda, sense necessitat de justificació. Les condicions, les excepcions i el model de formulari són a la pàgina de [desistiment i devolucions](/desistimiento).",
-      },
-      { type: "h2", text: "9. Garantia legal de conformitat" },
+      { type: "h2", text: "8. Garantia legal de conformitat" },
       {
         type: "p",
         text: "Els productes estan coberts per la garantia legal de conformitat prevista al Text refós de la Llei general per a la defensa dels consumidors i usuaris. Si reps un producte que no s'ajusta al que has contractat (per exemple, un envàs defectuós o un oli en mal estat), contacta amb nosaltres a {{email}} i el repararem, substituirem, rebaixarem el preu o resoldrem el contracte segons correspongui. Tingues en compte que l'oli és un producte amb data de consum preferent, que s'ha de conservar en un lloc fresc, sec i protegit de la llum.",
       },
-      { type: "h2", text: "10. Facturació" },
+      { type: "h2", text: "9. Facturació" },
       {
         type: "p",
         text: "Emetem factura de cada comanda i te l'enviem per correu electrònic, en format PDF, juntament amb la confirmació. Acceptes rebre-la en format electrònic.",
       },
-      { type: "h2", text: "11. Atenció al client i reclamacions" },
+      { type: "h2", text: "10. Atenció al client i reclamacions" },
       {
         type: "p",
         text: "Per a qualsevol consulta, incidència o reclamació pots escriure'ns a {{email}} o trucar-nos al {{phone}}. Disposem de fulls de reclamació.",
       },
-      { type: "h2", text: "12. Força major" },
+      { type: "h2", text: "11. Força major" },
       {
         type: "p",
         text: "No serem responsables de retards o incompliments causats per circumstàncies fora del nostre control raonable (vagues, inclemències, incidències greus del transport, collites afectades, etc.). En aquest cas t'informarem i, si ho prefereixes, podràs cancel·lar la comanda i recuperar l'import.",
       },
-      { type: "h2", text: "13. Protecció de dades" },
+      { type: "h2", text: "12. Protecció de dades" },
       {
         type: "p",
         text: "Tractem les teves dades segons la nostra [política de privacitat](/privacidad).",
       },
-      { type: "h2", text: "14. Modificació de les condicions" },
+      { type: "h2", text: "13. Modificació de les condicions" },
       {
         type: "p",
         text: "Podem modificar aquestes condicions. S'aplicarà a cada comanda la versió vigent en el moment de fer-la.",
       },
-      { type: "h2", text: "15. Legislació i jurisdicció" },
+      { type: "h2", text: "14. Legislació i jurisdicció" },
       {
         type: "p",
         text: "Aquestes condicions es regeixen per la legislació espanyola. Si ets consumidor, seran competents els jutjats i tribunals del teu domicili, conforme a la normativa aplicable.",
-      },
-    ],
-  },
-
-  desistimiento: {
-    title: "Dret de desistiment i devolucions",
-    blocks: [
-      { type: "p", text: "Darrera actualització: 22 de desembre de 2026." },
-      { type: "h2", text: "El teu dret" },
-      {
-        type: "p",
-        text: "Si ets consumidor, tens dret a desistir d'aquest contracte en un termini de 14 dies naturals sense necessitat de justificació. El termini venç 14 dies naturals després del dia en què tu, o un tercer que designis (diferent del transportista), adquiriu la possessió material dels béns. Si la comanda es lliura en enviaments separats, el termini es compta des de la recepció de l'últim bé.",
-      },
-      { type: "h2", text: "Com exercir-lo" },
-      {
-        type: "p",
-        text: "Per exercir el dret de desistiment has de notificar-nos-ho mitjançant una declaració inequívoca (per exemple, un correu electrònic) a {{legalName}}, {{address}}, {{email}}. Pots fer servir el model de formulari de més avall, tot i que no és obligatori. Per complir el termini n'hi ha prou amb enviar la comunicació abans que venci. Et confirmarem la recepció per correu.",
-      },
-      { type: "h2", text: "Devolució del producte" },
-      {
-        type: "ul",
-        items: [
-          "Ens has de tornar els béns sense demora indeguda i, en qualsevol cas, en un termini màxim de 14 dies naturals des que ens comuniquis la teva decisió.",
-          "**Els costos directes de devolució van a càrrec del consumidor**, és a dir, el que et cobri el transportista o el servei postal que triïs per enviar-nos el producte. No cobrem cap import addicional (ni despeses de gestió, ni duanes, que no existeixen en enviaments dins d'Espanya). Abans d'enviar-lo, escriu-nos perquè t'indiquem com fer-ho.",
-          "**Adreça i país de devolució:** el producte es retorna a {{legalName}}, {{address}} (Espanya). Només acceptem devolucions enviades des de l'Espanya peninsular, que és l'únic àmbit en el qual venem.",
-          "Si el producte arriba danyat o no és conforme, **els costos de devolució i de reposició van a càrrec nostre** (vegeu més avall).",
-          "Embala bé el producte (és de vidre o va en caixa amb aixeta) i conserva l'envàs original. Respons de la disminució de valor dels béns resultant d'una manipulació diferent de la necessària per comprovar-ne la naturalesa i el funcionament.",
-        ],
-      },
-      { type: "h2", text: "Reemborsament" },
-      {
-        type: "ul",
-        items: [
-          "Et reemborsarem tots els pagaments rebuts, incloses les despeses d'enviament estàndard del lliurament inicial, sense demora indeguda i com a màxim 14 dies naturals des que ens informis de la teva decisió.",
-          "Podem retenir el reemborsament fins que hàgim rebut els béns o fins que presentis una prova de la devolució, segons quina condició es compleixi primer.",
-          "Farem servir el mateix mitjà de pagament que vas emprar en la compra, sense cost addicional per a tu. Si vas triar un tipus de lliurament més car que l'estàndard, no reemborsem el cost addicional.",
-        ],
-      },
-      { type: "h2", text: "Excepcions" },
-      {
-        type: "p",
-        text: "D'acord amb l'article 103 del Text refós de la Llei general per a la defensa dels consumidors i usuaris, no hi ha dret de desistiment, entre altres casos, en els béns precintats que no siguin aptes per ser retornats per raons de protecció de la salut o d'higiene i que hagin estat desprecintats després del lliurament. Per això **no podem acceptar la devolució d'ampolles o caixes obertes, desprecintades o ja començades.**",
-      },
-      { type: "h2", text: "Producte danyat o no conforme" },
-      {
-        type: "p",
-        text: "Això no és un desistiment: si el producte arriba trencat, en mal estat o no és el que vas demanar, escriu-nos a {{email}} amb una foto i te'l reposarem o reemborsarem sense cost per a tu. Consulta la garantia legal a les [condicions de venda](/condiciones).",
-      },
-      { type: "h2", text: "Model de formulari de desistiment" },
-      { type: "p", text: "(Només cal emplenar i enviar aquest formulari si voleu desistir del contracte.)" },
-      {
-        type: "form",
-        lines: [
-          "A l'atenció de {{legalName}}, {{address}}, {{email}}:",
-          "Pel present us comunico que desisteixo del meu contracte de venda del bé següent: ______________________",
-          "Comanda del / rebuda el (*): ______________________",
-          "Nom del consumidor: ______________________",
-          "Domicili del consumidor: ______________________",
-          "Signatura del consumidor (només si aquest formulari es notifica en paper): ______",
-          "Data: ______________________",
-        ],
-        note: "(*) Ratlleu el que no correspongui.",
       },
     ],
   },

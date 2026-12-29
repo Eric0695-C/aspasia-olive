@@ -60,8 +60,8 @@ const destinations = [
   dest("Las Palmas de Gran Canaria", "35001", "GC"),
 ];
 const parcels = [
-  { label: "1 botella (≈1,5 kg)", weightGrams: 1500, declaredValueCents: 1200 },
-  { label: "bag-in-box 2 L (≈2,5 kg)", weightGrams: 2500, declaredValueCents: 3600 },
+  { label: "1 botella (≈1,5 kg)", weightGrams: 1500, declaredValueCents: 1500 },
+  { label: "bag-in-box 2 L (≈2,5 kg)", weightGrams: 2500, declaredValueCents: 3000 },
 ];
 
 function price(rate: Record<string, unknown>): string {
