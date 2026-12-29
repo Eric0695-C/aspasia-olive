@@ -9,7 +9,7 @@ import { getDictionary, locales } from "@/lib/i18n";
 import { localizeProduct, products } from "@/lib/products";
 import { requireLang } from "@/lib/i18n/server";
 import { alternates, getSiteUrl } from "@/lib/seo";
-import { SITE_NAME } from "@/lib/site";
+import { BUSINESS, SITE_NAME } from "@/lib/site";
 import "../globals.css";
 
 const geistSans = Geist({
@@ -122,6 +122,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             <Link href={`/${lang}/condiciones`} className="hover:underline">{f.terms}</Link>
             <Link href={`/${lang}/desistimiento`} className="hover:underline">{f.withdrawal}</Link>
           </nav>
+          <p className="mb-2">
+            {f.contact}{" "}
+            <a href={`mailto:${BUSINESS.email}`} className="underline hover:text-black">
+              {BUSINESS.email}
+            </a>
+          </p>
           {f.shippingNote}
         </footer>
       </body>

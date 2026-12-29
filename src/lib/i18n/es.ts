@@ -184,6 +184,7 @@ export const es = {
     cookies: "Cookies",
     terms: "Condiciones de venta",
     withdrawal: "Desistimiento",
+    contact: "¿Dudas con tu pedido? Escríbenos a",
     shippingNote: "Envíos solo a España peninsular por ahora.",  },
   notFound: {
     title: "Página no encontrada",

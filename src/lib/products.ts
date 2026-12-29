@@ -164,25 +164,6 @@ export const products: Product[] = [
     weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)
     initialStock: 120,
   },
-  // PRODUCTO DE PRUEBA (oculto): sirve para probar el pago real de punta a punta con un importe mínimo.
-  // Enlace directo: /es/producto/prueba-pago. BORRAR este bloque (y el stock) cuando termine la prueba.
-  {
-    slug: "prueba-pago",
-    images: [],
-    name: { es: "Producto de prueba (no comprar)", ca: "Producte de prova (no comprar)" },
-    variety: "—",
-    origin: ORIGEN,
-    harvest: COSECHA,
-    format: "Prueba",
-    description: {
-      es: "Producto interno para probar el pago. No se envía.",
-      ca: "Producte intern per provar el pagament. No s'envia.",
-    },
-    priceCents: 100,
-    weightGrams: 100,
-    initialStock: 3,
-    hidden: true,
-  },
 ];
 
 /** Productos que se muestran en la portada y en el sitemap (sin los ocultos de prueba). */

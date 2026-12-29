@@ -183,6 +183,7 @@ export const ca: Dictionary = {
     cookies: "Galetes",
     terms: "Condicions de venda",
     withdrawal: "Desistiment",
+    contact: "Dubtes amb la teva comanda? Escriu-nos a",
     shippingNote: "Enviaments només a Espanya peninsular de moment.",  },
   notFound: {
     title: "Pàgina no trobada",
