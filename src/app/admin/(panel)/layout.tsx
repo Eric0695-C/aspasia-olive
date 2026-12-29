@@ -23,13 +23,17 @@ async function Menu() {
   const user = await getCurrentStaff();
   if (!user) return null; // sin sesión (p. ej. pantalla de acceso): las páginas redirigen por su cuenta
   let toShip = 0;
+  let toPickup = 0;
   try {
-    toShip = (await getOrderCounts(getDb())).toShip;
+    const counts = await getOrderCounts(getDb());
+    toShip = counts.toShip;
+    toPickup = counts.toPickup;
   } catch {
     // el menú no debe fallar por no poder contar
   }
   const items: NavItem[] = [
     { href: "/admin", label: "Pedidos", icon: "box", badge: toShip },
+    { href: "/admin/recogida", label: "Recogida", icon: "truck", badge: toPickup },
     { href: "/admin/stock", label: "Stock", icon: "stock" },
     ...(user.role === "owner" ? [{ href: "/admin/personas", label: "Personas", icon: "users" as const }] : []),
     { href: "/admin/cuenta", label: "Mi cuenta", icon: "user" },

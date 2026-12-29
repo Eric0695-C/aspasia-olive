@@ -55,7 +55,11 @@ export async function getOrderCounts(db: Database) {
     .from(orders)
     .where(and(eq(orders.status, "paid"), isNull(orders.shippedAt), eq(orders.needsReview, true)));
   const [shipped] = await db.select({ n: count() }).from(orders).where(isNotNull(orders.shippedAt));
-  return { toShip: toShip.n, review: review.n, shipped: shipped.n };
+  const [toPickup] = await db
+    .select({ n: count() })
+    .from(orders)
+    .where(and(eq(orders.status, "paid"), isNotNull(orders.shippedAt), isNotNull(orders.labelUrl), isNull(orders.pickupConfirmation)));
+  return { toShip: toShip.n, review: review.n, shipped: shipped.n, toPickup: toPickup.n };
 }
 
 export async function getOrderDetail(db: Database, orderId: string) {
@@ -143,4 +147,61 @@ export async function releaseLabel(db: Database, orderId: string): Promise<void>
     .update(orders)
     .set({ trackingNumber: null })
     .where(and(eq(orders.id, orderId), eq(orders.trackingNumber, LABEL_IN_PROGRESS), isNull(orders.shippedAt)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recogida del transportista
+// ---------------------------------------------------------------------------------------------
+
+/** Marca temporal en pickupConfirmation mientras se pide una recogida (evita pedirla dos veces con dos clics). */
+export const PICKUP_IN_PROGRESS = "SOLICITANDO";
+
+const hasLabel = and(eq(orders.status, "paid"), isNotNull(orders.shippedAt), isNotNull(orders.labelUrl), isNotNull(orders.trackingNumber));
+
+/** Pedidos con etiqueta de Envia y sin recogida pedida todavía, con sus artículos (para calcular el peso). */
+export async function listPickupCandidates(db: Database) {
+  const rows = await db
+    .select()
+    .from(orders)
+    .where(and(hasLabel, isNull(orders.pickupConfirmation)))
+    .orderBy(orders.createdAt);
+  const items = rows.length ? await db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((o) => o.id))) : [];
+  return rows.map((order) => ({ order, items: items.filter((i) => i.orderId === order.id) }));
+}
+
+/** Recogidas ya pedidas (las más recientes) y las que se quedaron "en curso" sin confirmar. */
+export async function listRequestedPickups(db: Database, sinceDate: string) {
+  return db
+    .select()
+    .from(orders)
+    .where(and(isNotNull(orders.pickupConfirmation), or(eq(orders.pickupConfirmation, PICKUP_IN_PROGRESS), sql`${orders.pickupDate} >= ${sinceDate}`)))
+    .orderBy(desc(orders.pickupDate), orders.number)
+    .limit(100);
+}
+
+/** Reserva los pedidos para una recogida: devuelve solo los que consiguió (otro clic simultáneo no los repite). */
+export async function claimPickup(db: Database, orderIds: string[]) {
+  if (orderIds.length === 0) return [];
+  return db
+    .update(orders)
+    .set({ pickupConfirmation: PICKUP_IN_PROGRESS })
+    .where(and(inArray(orders.id, orderIds), hasLabel, isNull(orders.pickupConfirmation)))
+    .returning();
+}
+
+/** Devuelve los pedidos a "sin recogida" si no llegó a pedirse. */
+export async function releasePickup(db: Database, orderIds: string[]): Promise<void> {
+  if (orderIds.length === 0) return;
+  await db.update(orders).set({ pickupConfirmation: null, pickupDate: null }).where(and(inArray(orders.id, orderIds), eq(orders.pickupConfirmation, PICKUP_IN_PROGRESS)));
+}
+
+/** Guarda la confirmación de la recogida en sus pedidos. Devuelve cuántos se actualizaron. */
+export async function confirmPickup(db: Database, orderIds: string[], input: { confirmation: string; date: string }): Promise<number> {
+  if (orderIds.length === 0) return 0;
+  const rows = await db
+    .update(orders)
+    .set({ pickupConfirmation: input.confirmation, pickupDate: input.date })
+    .where(and(inArray(orders.id, orderIds), eq(orders.pickupConfirmation, PICKUP_IN_PROGRESS)))
+    .returning({ id: orders.id });
+  return rows.length;
 }

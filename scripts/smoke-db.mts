@@ -28,15 +28,18 @@ import {
   buildEnviaConfig,
   buildShipmentRequest,
   destinationAddress,
+  buildPickupRequest,
   EnviaError,
   generateLabel,
+  parsePickupResponse,
   normalizePhone,
   originAddress,
   provinceCode,
   splitStreet,
 } from "@/lib/envia";
-import { markShipped } from "@/lib/db/admin";
-import { notifyShipped, shipmentInputForOrder } from "@/lib/fulfillment";
+import { claimPickup, confirmPickup, listPickupCandidates, listRequestedPickups, markShipped, releasePickup } from "@/lib/db/admin";
+import { notifyShipped, requestPickup, shipmentInputForOrder } from "@/lib/fulfillment";
+import { nextPickupDay, parsePickupWindow, pickupDateError } from "@/lib/pickup";
 import { stockDisplay } from "@/lib/stock-label";
 import { handleNotification } from "@/lib/redsys-notification";
 import {
@@ -773,6 +776,96 @@ const reshipped = await markShipped(d, shipOrderId, { carrier: "SEUR", trackingN
 assert.equal(reshipped?.labelUrl, "https://etiquetas/x.pdf", "corregir el seguimiento no borra la etiqueta");
 assert.equal(reshipped?.shippedAt?.getTime(), shippedRow?.shippedAt?.getTime());
 console.log("✓ envia: direcciones, petición, errores del API y guardado de la etiqueta");
+
+// --- Recogida: reglas de fecha, petición, respuesta y reserva en base de datos ---
+{
+  // Miércoles 2026-05-13 a las 10:00 en Madrid.
+  const wed = new Date("2026-05-13T08:00:00Z");
+  assert.equal(nextPickupDay(wed), "2026-05-14", "de miércoles a jueves");
+  assert.equal(nextPickupDay(new Date("2026-05-15T08:00:00Z")), "2026-05-18", "el viernes salta al lunes");
+  assert.equal(nextPickupDay(new Date("2026-05-16T08:00:00Z")), "2026-05-18", "el sábado salta al lunes");
+  assert.equal(pickupDateError("2026-05-14", wed), null);
+  assert.match(pickupDateError("2026-05-13", wed) ?? "", /siguiente día laborable/, "el mismo día no");
+  assert.match(pickupDateError("2026-05-16", wed) ?? "", /lunes a viernes/, "sábado no");
+  assert.match(pickupDateError("2026-06-30", wed) ?? "", /14 días/);
+  assert.ok(pickupDateError("2026-02-30", wed), "fecha imposible");
+  assert.ok(pickupDateError("mañana", wed));
+  assert.equal(parsePickupWindow("9-18")?.to, 18);
+  assert.equal(parsePickupWindow("3-4"), null);
+
+  const cexCfg = buildEnviaConfig({ token: "t0k3n", env: "test", carrier: "correosExpress", service: "paq_ecommerce" });
+  const pickupReq = buildPickupRequest(
+    { origin: enviaInput.origin, date: "2026-05-14", timeFrom: 9, timeTo: 18, totalWeightGrams: 2150, trackingNumbers: ["A1", "B2"], instructions: "Llamar" },
+    cexCfg,
+  );
+  assert.equal(pickupReq.shipment.carrier, "correosExpress");
+  assert.equal(pickupReq.shipment.pickup.totalPackages, 2);
+  assert.equal(pickupReq.shipment.pickup.totalWeight, 2.2);
+  assert.deepEqual(pickupReq.shipment.pickup.trackingNumbers, ["A1", "B2"]);
+  assert.equal(pickupReq.origin.state, "GI");
+
+  assert.equal(parsePickupResponse({ meta: "pickup", data: [{ pickupNumber: "PRP-1", pickupFee: 0 }] })?.confirmation, "PRP-1");
+  assert.equal(parsePickupResponse({ meta: "pickup", data: { confirmation: "PKP-9", date: "2026-05-14" } })?.confirmation, "PKP-9");
+  assert.equal(parsePickupResponse({ meta: "pickup", data: [] }), null);
+  assert.equal(parsePickupResponse({ meta: "pickup" }), null);
+
+  // Base de datos: el pedido enviado con etiqueta (SEUR) es candidato; reservar, soltar y confirmar.
+  assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 1);
+  assert.equal((await claimPickup(d, [shipOrderId])).length, 1);
+  assert.equal((await claimPickup(d, [shipOrderId])).length, 0, "un segundo clic no lo reserva otra vez");
+  assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 0);
+  await releasePickup(d, [shipOrderId]);
+  assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 1, "soltado: vuelve a estar pendiente");
+
+  // requestPickup completo, con Envia simulado. El transportista del pedido (SEUR) = el configurado.
+  const saved = { k: process.env.ENVIA_API_KEY, c: process.env.ENVIA_CARRIER, s: process.env.ENVIA_SERVICE, e: process.env.ENVIA_ENV };
+  process.env.ENVIA_API_KEY = "t0k3n";
+  process.env.ENVIA_CARRIER = "seur";
+  process.env.ENVIA_SERVICE = "estandar";
+  process.env.ENVIA_ENV = "test";
+  try {
+    globalThis.fetch = fakeFetch({ meta: "error", error: { code: 1131, message: "sin paquetes" } });
+    const failed = await requestPickup(d, { date: "2026-05-14", timeFrom: 9, timeTo: 18 });
+    assert.equal(failed.ok, false);
+    assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 1, "si Envia la rechaza, el pedido sigue pendiente");
+
+    globalThis.fetch = fakeFetch("no es json", 502);
+    const unsure = await requestPickup(d, { date: "2026-05-14", timeFrom: 9, timeTo: 18 });
+    assert.equal(unsure.ok === false && unsure.uncertain, true);
+    assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 0, "respuesta dudosa: queda bloqueado");
+    assert.equal((await listRequestedPickups(d, "2026-05-01")).filter((o) => o.id === shipOrderId).length, 1);
+    await releasePickup(d, [shipOrderId]);
+
+    enviaCalls = [];
+    globalThis.fetch = fakeFetch({ meta: "pickup", data: [{ carrier: "seur", pickupNumber: "PRP-77", pickupFee: 0 }] });
+    const ok = await requestPickup(d, { date: "2026-05-14", timeFrom: 9, timeTo: 14, instructions: "Llamar al llegar" });
+    assert.equal(ok.ok, true);
+    if (ok.ok) {
+      assert.equal(ok.confirmation, "PRP-77");
+      assert.equal(ok.saved, true);
+    }
+    assert.equal(enviaCalls[0].url, "https://api-test.envia.com/ship/pickup/");
+    const sent = enviaCalls[0].body as ReturnType<typeof buildPickupRequest>;
+    assert.deepEqual(sent.shipment.pickup.trackingNumbers, ["ES124"]);
+    assert.equal(sent.shipment.pickup.timeTo, 14);
+    const after = (await adminOrders.getOrderDetail(d, shipOrderId))!.order;
+    assert.equal(after.pickupConfirmation, "PRP-77");
+    assert.equal(after.pickupDate, "2026-05-14");
+    assert.equal((await listPickupCandidates(d)).filter((c) => c.order.id === shipOrderId).length, 0, "con recogida pedida ya no es candidato");
+    const none = await requestPickup(d, { date: "2026-05-14", timeFrom: 9, timeTo: 14 });
+    assert.equal(none.ok, false, "sin paquetes pendientes no se llama a Envia");
+    assert.equal(enviaCalls.length, 1);
+    assert.equal(await confirmPickup(d, [shipOrderId], { confirmation: "X", date: "2026-05-14" }), 0, "solo se confirma lo reservado");
+  } finally {
+    globalThis.fetch = realFetch;
+    enviaCalls = [];
+    for (const [key, value] of [["ENVIA_API_KEY", saved.k], ["ENVIA_CARRIER", saved.c], ["ENVIA_SERVICE", saved.s], ["ENVIA_ENV", saved.e]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  console.log("✓ recogida: fechas, petición a Envia, reserva sin duplicados y errores");
+}
 
 // Lógica de envío compartida (panel y `npm run pedidos`): peso, valor declarado, destino y aviso al cliente.
 {

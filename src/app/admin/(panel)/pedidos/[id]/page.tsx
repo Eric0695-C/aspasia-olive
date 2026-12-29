@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton } from "@/components/admin/CopyButton";
@@ -12,6 +13,7 @@ import { getDb } from "@/lib/db";
 import { getOrderDetail, LABEL_IN_PROGRESS } from "@/lib/db/admin";
 import { formatInvoiceNumber } from "@/lib/db/invoices";
 import { getEnviaConfig } from "@/lib/envia";
+import { formatPickupDay } from "@/lib/pickup";
 import { getProduct } from "@/lib/products";
 import { markShippedAction } from "../../../actions";
 
@@ -123,6 +125,15 @@ async function Order({ params, searchParams }: Props) {
                     <Info label="Nº de seguimiento" value={order.trackingNumber ?? "—"} mono copy={order.trackingNumber ?? undefined} />
                     <Info label="Enviado el" value={formatDateTime(order.shippedAt)} />
                   </dl>
+                  {order.labelUrl && (
+                    <p className="text-sm text-stone-600">
+                      {order.pickupConfirmation && order.pickupConfirmation !== "SOLICITANDO" ? (
+                        <>Recogida pedida para el {formatPickupDay(order.pickupDate ?? "")} (confirmación {order.pickupConfirmation}).</>
+                      ) : (
+                        <>Recogida: aún no pedida. <Link href="/admin/recogida" className="font-medium text-olive-800 underline">Pedir recogida</Link></>
+                      )}
+                    </p>
+                  )}
                   {order.labelUrl && (
                     <a href={order.labelUrl} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
                       <Icon name="download" className="h-4 w-4" /> Abrir / reimprimir etiqueta

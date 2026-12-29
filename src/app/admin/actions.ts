@@ -13,9 +13,10 @@ import {
 import { adminEnabled } from "@/lib/admin/enabled";
 import { currentSessionToken, endSession, requireOwner, requireStaff, startSession } from "@/lib/admin/session";
 import { getDb } from "@/lib/db";
-import { adjustStock, claimLabel, markShipped, releaseLabel, setStock } from "@/lib/db/admin";
+import { adjustStock, claimLabel, listRequestedPickups, markShipped, releaseLabel, releasePickup, setStock } from "@/lib/db/admin";
 import { EnviaError } from "@/lib/envia";
-import { notifyShipped, planLabel, quoteLabel, shipWithLabel } from "@/lib/fulfillment";
+import { notifyShipped, planLabel, quoteLabel, requestPickup, shipWithLabel } from "@/lib/fulfillment";
+import { madridToday, parsePickupWindow, pickupDateError } from "@/lib/pickup";
 import { getProduct } from "@/lib/products";
 
 // Las Server Actions son endpoints públicos: cada una (salvo el login) comprueba la sesión por su cuenta.
@@ -159,6 +160,43 @@ export async function markShippedAction(formData: FormData): Promise<void> {
   await logActivity(db, user, "Marcó como enviado", { orderId, detail: `${carrier} ${trackingNumber}` });
   const emailOk = await notifyShipped(db, orderId, carrier, trackingNumber);
   redirect(`${page}?aviso=${emailOk ? "enviado" : "email-fallido"}`);
+}
+
+/**
+ * Pide al transportista (vía Envia) que recoja todos los paquetes ya etiquetados. Puede tener coste en Envia.
+ * Una sola recogida por día y transportista: si ya hay una ese día, Envia lo rechaza.
+ */
+export async function requestPickupAction(formData: FormData): Promise<void> {
+  const user = await requireStaff();
+  const date = text(formData, "date");
+  const window = parsePickupWindow(text(formData, "window"));
+  const dateError = pickupDateError(date);
+  if (dateError || !window) redirect(`/admin/recogida?aviso=datos-invalidos&detalle=${encodeURIComponent(dateError ?? "Elige una franja horaria.")}`);
+
+  const result = await requestPickup(getDb(), {
+    date,
+    timeFrom: window.from,
+    timeTo: window.to,
+    instructions: text(formData, "instructions").trim(),
+  });
+  if (!result.ok) {
+    redirect(`/admin/recogida?aviso=${result.uncertain ? "recogida-dudosa" : "recogida-error"}&detalle=${encodeURIComponent(result.error.slice(0, 300))}`);
+  }
+  await logActivity(getDb(), user, "Pidió recogida", {
+    detail: `${date} ${window.value} h · confirmación ${result.confirmation} · pedidos ${result.orderNumbers.map((n) => "#" + n).join(", ")}`,
+  });
+  redirect(`/admin/recogida?aviso=${result.saved ? "recogida-ok" : "recogida-sin-guardar"}&detalle=${encodeURIComponent(result.confirmation)}`);
+}
+
+/** Libera los pedidos que se quedaron "en curso" tras una respuesta dudosa de Envia, una vez comprobado en su panel que NO hay recogida. */
+export async function releasePickupAction(formData: FormData): Promise<void> {
+  const user = await requireStaff();
+  const db = getDb();
+  const stuck = (await listRequestedPickups(db, madridToday())).filter((o) => o.pickupConfirmation === "SOLICITANDO");
+  await releasePickup(db, stuck.map((o) => o.id));
+  if (stuck.length > 0) await logActivity(db, user, "Liberó recogida en curso", { detail: stuck.map((o) => "#" + o.number).join(", ") });
+  void formData;
+  redirect("/admin/recogida");
 }
 
 // ---------------------------------------------------------------------------------------------

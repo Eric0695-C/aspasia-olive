@@ -186,6 +186,8 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   "1102": "El transportista configurado no cubre esa dirección.",
   "1125": "El transportista configurado no cubre esa dirección.",
   "1101": "El transportista configurado (ENVIA_CARRIER) no existe en Envia. Revisa con `npm run envia:probar`.",
+  "1130": "Ya hay una recogida pedida para ese transportista y ese día. Elige otro día o cancélala en el panel de Envia.",
+  "1131": "Envia no encuentra paquetes con etiqueta esperando en esa dirección para ese transportista.",
   "1140": "El servicio configurado (ENVIA_SERVICE) no existe para ese transportista. Revisa con `npm run envia:probar`.",
 };
 
@@ -198,12 +200,14 @@ async function call(
   config: EnviaConfig,
   base: string,
   path: string,
-  init?: { body?: unknown; charges?: boolean },
+  init?: { body?: unknown; charges?: boolean; thing?: string },
 ): Promise<unknown> {
   const uncertain = (why: string) =>
     new EnviaError(
       init?.charges
-        ? `${why} Puede que Envia SÍ haya creado (y cobrado) la etiqueta: compruébalo en su panel (Envíos) antes de volver a intentarlo.`
+        ? init.thing
+          ? `${why} Puede que Envia SÍ haya registrado ${init.thing}: compruébalo en su panel antes de volver a intentarlo.`
+          : `${why} Puede que Envia SÍ haya creado (y cobrado) la etiqueta: compruébalo en su panel (Envíos) antes de volver a intentarlo.`
         : why,
       "UNCERTAIN",
     );
@@ -274,6 +278,77 @@ export async function generateLabel(config: EnviaConfig, input: ShipmentInput): 
     totalPrice: typeof first?.totalPrice === "number" ? first.totalPrice : undefined,
     currency: typeof first?.currency === "string" ? first.currency : undefined,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recogida: el transportista pasa a por los paquetes ya etiquetados (Correos Express: acción `pickup`, llamada aparte
+// DESPUÉS de generar las etiquetas; no se puede pedir al generarlas). Una sola recogida por transportista y día.
+// ---------------------------------------------------------------------------------------------
+
+export type PickupInput = {
+  origin: EnviaAddress;
+  /** Día de la recogida, AAAA-MM-DD. */
+  date: string;
+  /** Franja horaria (horas enteras, 0-23). */
+  timeFrom: number;
+  timeTo: number;
+  /** Peso total de todos los paquetes, en gramos. */
+  totalWeightGrams: number;
+  trackingNumbers: string[];
+  instructions?: string;
+};
+
+export function buildPickupRequest(input: PickupInput, config: Pick<EnviaConfig, "carrier">) {
+  return {
+    origin: input.origin,
+    shipment: {
+      type: 1,
+      carrier: config.carrier,
+      pickup: {
+        weightUnit: "KG",
+        totalWeight: Math.max(0.1, Math.ceil(input.totalWeightGrams / 100) / 10),
+        totalPackages: input.trackingNumbers.length,
+        date: input.date,
+        timeFrom: input.timeFrom,
+        timeTo: input.timeTo,
+        carrier: config.carrier,
+        instructions: (input.instructions ?? "").slice(0, 200),
+        trackingNumbers: input.trackingNumbers,
+      },
+    },
+  };
+}
+
+export type ScheduledPickup = { confirmation: string; date: string; fee?: number };
+
+/** Lee la confirmación de la respuesta. La documentación de Envia muestra dos formas (lista u objeto; `pickupNumber` o `confirmation`). */
+export function parsePickupResponse(json: unknown): ScheduledPickup | null {
+  const data = (json as { data?: unknown })?.data;
+  const first = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+  if (!first || typeof first !== "object") return null;
+  const raw = first.pickupNumber ?? first.confirmation ?? first.confirmationNumber ?? first.id;
+  const confirmation = typeof raw === "string" || typeof raw === "number" ? String(raw).trim() : "";
+  if (!confirmation) return null;
+  const date = String(first.pickupDate ?? first.date ?? "");
+  const fee = typeof first.pickupFee === "number" ? first.pickupFee : undefined;
+  return { confirmation, date, fee };
+}
+
+/** Pide la recogida (puede tener coste en la cuenta de Envia según el transportista). */
+export async function schedulePickup(config: EnviaConfig, input: PickupInput): Promise<ScheduledPickup> {
+  const json = await call(config, config.shippingApi, "/ship/pickup/", {
+    body: buildPickupRequest(input, config),
+    charges: true,
+    thing: "la recogida",
+  });
+  const parsed = parsePickupResponse(json);
+  if (!parsed) {
+    throw new EnviaError(
+      "Envia respondió sin número de confirmación de la recogida. Puede que SÍ se haya pedido: compruébalo en el panel de Envia (Recogidas) antes de volver a intentarlo.",
+      "UNCERTAIN",
+    );
+  }
+  return { ...parsed, date: parsed.date || input.date };
 }
 
 /** Presupuesto de un envío con el transportista configurado (no cobra nada). */

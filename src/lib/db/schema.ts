@@ -63,6 +63,9 @@ export const orders = pgTable(
     trackingNumber: text("tracking_number"),
     // PDF de la etiqueta cuando se generó con Envia (para poder reimprimirla).
     labelUrl: text("label_url"),
+    // Recogida pedida a Envia/transportista para este paquete: número de confirmación y día (AAAA-MM-DD).
+    pickupConfirmation: text("pickup_confirmation"),
+    pickupDate: text("pickup_date"),
   },
   (t) => [index("orders_status_idx").on(t.status)],
 );

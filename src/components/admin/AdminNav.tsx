@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/admin/actions";
 import { Icon } from "./ui";
 
-export type NavItem = { href: string; label: string; icon: "box" | "stock" | "users" | "user"; badge?: number };
+export type NavItem = { href: string; label: string; icon: "box" | "truck" | "stock" | "users" | "user"; badge?: number };
 
 export function AdminNav({ items, userName, roleLabel }: { items: NavItem[]; userName: string; roleLabel: string }) {
   const pathname = usePathname();

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getOrderDetail, markShipped } from "@/lib/db/admin";
+import { claimPickup, confirmPickup, getOrderDetail, listPickupCandidates, markShipped, releasePickup } from "@/lib/db/admin";
 import type { Database } from "@/lib/db/orders";
 import { getOrderWithItems } from "@/lib/db/orders";
 import { sendEmail } from "@/lib/email";
@@ -8,8 +8,10 @@ import {
   destinationAddress,
   generateLabel,
   getEnviaConfig,
+  EnviaError,
   originAddress,
   rateShipment,
+  schedulePickup,
   type EnviaConfig,
   type ShipmentInput,
 } from "@/lib/envia";
@@ -164,4 +166,65 @@ export async function shipWithLabel(
     result.emailOk = await notifyShipped(db, plan.orderId, carrier, label.trackingNumber);
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recogida (panel de administración)
+// ---------------------------------------------------------------------------------------------
+
+export type PickupResult =
+  | { ok: true; confirmation: string; date: string; orderNumbers: number[]; fee?: number; saved: boolean }
+  | { ok: false; error: string; /** true: Envia puede haberla registrado; los pedidos quedan bloqueados hasta comprobarlo. */ uncertain?: boolean };
+
+/**
+ * Pide UNA recogida con todos los paquetes etiquetados que aún no tienen recogida (Envia admite una por transportista y día).
+ * Los pedidos se reservan antes de llamar a Envia para que dos clics seguidos no pidan dos recogidas.
+ */
+export async function requestPickup(
+  db: Database,
+  opts: { date: string; timeFrom: number; timeTo: number; instructions?: string },
+): Promise<PickupResult> {
+  const config = getEnviaConfig();
+  if (!config) return { ok: false, error: "Envia no está configurado (faltan ENVIA_API_KEY, ENVIA_CARRIER o ENVIA_SERVICE)." };
+
+  // Solo los paquetes de ESTE transportista: una recogida es de un único transportista.
+  const candidates = (await listPickupCandidates(db)).filter((c) => c.order.carrier?.toLowerCase() === config.carrier.toLowerCase());
+  const claimed = await claimPickup(db, candidates.map((c) => c.order.id));
+  if (claimed.length === 0) return { ok: false, error: "No hay paquetes con etiqueta pendientes de recogida." };
+  const ids = claimed.map((o) => o.id);
+  const byId = new Map(candidates.map((c) => [c.order.id, c]));
+
+  const totalWeightGrams = claimed.reduce((sum, o) => {
+    const items = byId.get(o.id)?.items ?? [];
+    return sum + parcelWeightGrams(items.reduce((s, i) => s + (getProduct(i.productSlug)?.weightGrams ?? 0) * i.quantity, 0));
+  }, 0);
+
+  let scheduled;
+  try {
+    scheduled = await schedulePickup(config, {
+      origin: originAddress(getShippingOrigin()),
+      date: opts.date,
+      timeFrom: opts.timeFrom,
+      timeTo: opts.timeTo,
+      totalWeightGrams,
+      trackingNumbers: claimed.map((o) => o.trackingNumber ?? "").filter(Boolean),
+      instructions: opts.instructions,
+    });
+  } catch (err) {
+    console.error("No se pudo pedir la recogida a Envia", err);
+    const uncertain = err instanceof EnviaError && err.code === "UNCERTAIN";
+    if (!uncertain) await releasePickup(db, ids);
+    return { ok: false, uncertain, error: err instanceof Error ? err.message : "Error desconocido al pedir la recogida." };
+  }
+
+  const saved = (await confirmPickup(db, ids, { confirmation: scheduled.confirmation, date: opts.date })) === ids.length;
+  if (!saved) console.error("Recogida pedida a Envia pero no guardada en todos los pedidos", { confirmation: scheduled.confirmation, ids });
+  return {
+    ok: true,
+    confirmation: scheduled.confirmation,
+    date: opts.date,
+    fee: scheduled.fee,
+    orderNumbers: claimed.map((o) => o.number).sort((a, b) => a - b),
+    saved,
+  };
 }

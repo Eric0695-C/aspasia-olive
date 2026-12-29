@@ -64,6 +64,13 @@
       "when": 1798039664358,
       "tag": "0008_panel_usuarios",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798574514799,
+      "tag": "0009_recogida_envia",
+      "breakpoints": true
     }
   ]
 }
