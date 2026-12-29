@@ -25,9 +25,9 @@ async function StockBuyInner({ slug, lang, align }: { slug: string; lang: Locale
   const { text, tone, soldOut } = stockDisplay(stock?.get(slug), t);
   const color = { ok: "text-olive-700", low: "text-amber-700", soldOut: "text-red-700" }[tone];
   return (
-    <div className={`flex flex-col gap-1.5 ${align === "end" ? "items-end" : "items-start"}`}>
+    <div className={`flex flex-col gap-2 ${align === "end" ? "items-stretch sm:text-right" : "items-start"}`}>
       {text && <p className={`text-xs font-medium ${color}`}>{text}</p>}
-      <AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} soldOut={soldOut} soldOutLabel={t.soldOut} />
+      <AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} align={align} soldOut={soldOut} soldOutLabel={t.soldOut} />
     </div>
   );
 }
@@ -36,7 +36,7 @@ async function StockBuyInner({ slug, lang, align }: { slug: string; lang: Locale
 export function StockBuy({ slug, lang, align = "start" }: { slug: string; lang: Locale; align?: "start" | "end" }) {
   const t = getDictionary(lang).common;
   return (
-    <Suspense fallback={<AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} />}>
+    <Suspense fallback={<AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} align={align} />}>
       <StockBuyInner slug={slug} lang={lang} align={align} />
     </Suspense>
   );

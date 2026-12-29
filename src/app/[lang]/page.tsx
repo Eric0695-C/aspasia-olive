@@ -193,7 +193,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                     {p.name}
                   </Link>
                   <p className="mt-2 text-sm text-black/65">{p.description}</p>
-                  <div className="mt-auto flex items-end justify-between gap-4 pt-6">
+                  <div className="mt-auto flex flex-col gap-4 pt-6 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p className="text-xl font-semibold">{formatEUR(p.priceCents, lang)}</p>
                       <p className="text-xs text-black/50">
