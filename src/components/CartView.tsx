@@ -205,7 +205,7 @@ export function CartView({
           <Field name="name" label={f.name} autoComplete="name" required maxLength={100} className="sm:col-span-2" />
           <Field name="email" type="email" label={f.email} hint={f.emailHint} autoComplete="email" required maxLength={254} />
           <Field name="phone" type="tel" label={f.phone} hint={f.phoneHint} autoComplete="tel" required maxLength={25} />
-          <Field name="line1" label={f.address} autoComplete="address-line1" required maxLength={120} className="sm:col-span-2" />
+          <Field name="line1" label={f.address} hint={f.addressHint} autoComplete="address-line1" required maxLength={120} className="sm:col-span-2" />
           <Field name="line2" label={f.address2} autoComplete="address-line2" maxLength={120} className="sm:col-span-2" />
           <Field
             name="postalCode"

@@ -714,6 +714,10 @@ assert.equal(provinceCode("2800"), null);
 assert.deepEqual(splitStreet("Calle Mayor 12, 3º B"), { street: "Calle Mayor, 3º B", number: "12" });
 assert.deepEqual(splitStreet("Carrer de Mallorca, 45", "Puerta 2"), { street: "Carrer de Mallorca, Puerta 2", number: "45" });
 assert.deepEqual(splitStreet("Urbanización Los Pinos"), { street: "Urbanización Los Pinos", number: "S/N" });
+assert.deepEqual(splitStreet("Pere Caimó", "55"), { street: "Pere Caimó", number: "55" }, "el número escrito en el segundo campo");
+assert.deepEqual(splitStreet("Pere Caimó", "55, 2º B"), { street: "Pere Caimó, 2º B", number: "55" });
+assert.deepEqual(splitStreet("Urbanización Los Pinos", "3º B"), { street: "Urbanización Los Pinos, 3º B", number: "S/N" }, "un piso no es un número de calle");
+assert.deepEqual(splitStreet("Calle Mayor 12", "3º B"), { street: "Calle Mayor, 3º B", number: "12" });
 assert.equal(normalizePhone("600 11 22 33"), "+34600112233");
 assert.equal(normalizePhone("+34 600 112 233"), "+34600112233");
 

@@ -65,7 +65,13 @@ export function provinceCode(postalCode: string): string | null {
 export function splitStreet(line1: string, line2?: string | null): { street: string; number: string } {
   const extra = line2?.trim();
   const m = /^(.+?)[,\s]+(\d{1,4}[A-Za-z]?)\b[\s,]*(.*)$/.exec(line1.trim());
-  if (!m) return { street: [line1.trim(), extra].filter(Boolean).join(", "), number: "S/N" };
+  if (!m) {
+    // Sin número en la calle: si el segundo campo empieza por un número ("55", "55, 2º B"), es el número de la calle.
+    // Un piso como "3º B" no cuenta (lleva º/ª detrás del número).
+    const n = extra ? /^(\d{1,4}[A-Za-z]?)\b(?![ºª°])[\s,]*(.*)$/.exec(extra) : null;
+    if (n) return { street: [line1.trim(), n[2]?.trim()].filter(Boolean).join(", "), number: n[1] };
+    return { street: [line1.trim(), extra].filter(Boolean).join(", "), number: "S/N" };
+  }
   const rest = [m[3]?.trim(), extra].filter(Boolean).join(", ");
   return { street: rest ? `${m[1].trim()}, ${rest}` : m[1].trim(), number: m[2] };
 }
