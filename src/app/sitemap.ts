@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { intlLocale, locales } from "@/lib/i18n/config";
-import { products } from "@/lib/products";
+import { listedProducts } from "@/lib/products";
 import { getSiteUrl } from "@/lib/seo";
 
 const staticPaths = ["", "/aviso-legal", "/privacidad", "/cookies", "/condiciones", "/desistimiento"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
-  const paths = [...staticPaths, ...products.map((p) => `/producto/${p.slug}`)];
+  const paths = [...staticPaths, ...listedProducts.map((p) => `/producto/${p.slug}`)];
 
   return paths.flatMap((path) =>
     locales.map((lang) => ({

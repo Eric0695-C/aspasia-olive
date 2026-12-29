@@ -29,6 +29,8 @@ export type Product = {
   priceCents: number; // IVA incluido
   weightGrams: number; // para tarifas de envío por peso
   initialStock: number; // stock inicial para el seed; el stock real vive en la base de datos
+  /** Producto que se puede comprar con su enlace directo pero no sale en la portada ni en el sitemap (pruebas de pago). */
+  hidden?: boolean;
 };
 
 /** Producto ya traducido a un idioma: es lo que reciben las páginas y los componentes. */
@@ -162,7 +164,29 @@ export const products: Product[] = [
     weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)
     initialStock: 120,
   },
+  // PRODUCTO DE PRUEBA (oculto): sirve para probar el pago real de punta a punta con un importe mínimo.
+  // Enlace directo: /es/producto/prueba-pago. BORRAR este bloque (y el stock) cuando termine la prueba.
+  {
+    slug: "prueba-pago",
+    images: [],
+    name: { es: "Producto de prueba (no comprar)", ca: "Producte de prova (no comprar)" },
+    variety: "—",
+    origin: ORIGEN,
+    harvest: COSECHA,
+    format: "Prueba",
+    description: {
+      es: "Producto interno para probar el pago. No se envía.",
+      ca: "Producte intern per provar el pagament. No s'envia.",
+    },
+    priceCents: 100,
+    weightGrams: 100,
+    initialStock: 3,
+    hidden: true,
+  },
 ];
+
+/** Productos que se muestran en la portada y en el sitemap (sin los ocultos de prueba). */
+export const listedProducts = products.filter((p) => !p.hidden);
 
 export function localizeProduct(p: Product, lang: Locale): LocalizedProduct {
   return {

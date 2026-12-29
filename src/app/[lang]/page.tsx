@@ -6,7 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { requireLang } from "@/lib/i18n/server";
 import { gallery, media } from "@/lib/media";
 import { formatEUR } from "@/lib/money";
-import { localizeProduct, products } from "@/lib/products";
+import { listedProducts, localizeProduct } from "@/lib/products";
 
 /** "500 ml" -> 500, "Bag in box 2 L" -> 2000. Devuelve null si no acaba en ml/L (entonces no se muestra precio por litro). */
 function volumeMl(format: string): number | null {
@@ -42,7 +42,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const lang = await requireLang(params);
   const dict = getDictionary(lang);
   const h = dict.home;
-  const list = products.map((p) => localizeProduct(p, lang));
+  const list = listedProducts.map((p) => localizeProduct(p, lang));
   // La tarjeta usa la foto principal; el hero la segunda (si existe) para no repetir.
   const heroSource = list.find((p) => p.images.length > 0)?.images;
   const heroImage = heroSource?.[1] ?? heroSource?.[0];

@@ -28,6 +28,7 @@ export async function generateMetadata({
     title: `${p.name} ${p.format}`,
     description: p.description,
     alternates: alternates(lang, `/producto/${slug}`),
+    robots: product.hidden ? { index: false, follow: false } : undefined,
     openGraph: p.images[0]
       ? { images: [{ url: p.images[0].src, width: p.images[0].width, height: p.images[0].height, alt: p.images[0].alt }] }
       : undefined,

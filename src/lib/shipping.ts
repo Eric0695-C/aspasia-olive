@@ -1,7 +1,7 @@
 // Tarifas de envío (Península). Importes en céntimos, IVA incluido. Ahora mismo NO hay envío gratis (ver más abajo).
 // Pendiente: Baleares, Canarias, Ceuta y Melilla (tarifas y régimen de IVA distintos).
 //
-// Cómo se fijó (Correos Express ePaq 24, tarifas reales de Envia desde Sant Feliu de Guíxols, diciembre 2026):
+// Cómo se fijó (Correos Express Paq Ecommerce, tarifas reales de Envia desde Sant Feliu de Guíxols, diciembre 2026):
 //  - Envia devuelve el precio CON 21 % de IVA. Como empresa con IVA se deduce, el coste real es el precio / 1,21.
 //  - Lo que cobramos al cliente lleva el 4 % del aceite (el transporte sigue el tipo de lo que se vende): ingreso neto = precio / 1,04.
 //  - Correos Express factura por tramos de peso del paquete: hasta 5 kg, de 5 a 10 kg, de 10 a 15 kg...
