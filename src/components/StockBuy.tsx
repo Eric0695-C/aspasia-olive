@@ -27,16 +27,16 @@ async function StockBuyInner({ slug, lang, align }: { slug: string; lang: Locale
   return (
     <div className={`flex flex-col gap-1.5 ${align === "end" ? "items-end" : "items-start"}`}>
       {text && <p className={`text-xs font-medium ${color}`}>{text}</p>}
-      <AddToCartButton slug={slug} label={t.addToCart} soldOut={soldOut} soldOutLabel={t.soldOut} />
+      <AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} soldOut={soldOut} soldOutLabel={t.soldOut} />
     </div>
   );
 }
 
 /** Botón de compra con el stock en vivo: "En stock", "Quedan N unidades" o "Agotado" (botón desactivado). */
 export function StockBuy({ slug, lang, align = "start" }: { slug: string; lang: Locale; align?: "start" | "end" }) {
-  const label = getDictionary(lang).common.addToCart;
+  const t = getDictionary(lang).common;
   return (
-    <Suspense fallback={<AddToCartButton slug={slug} label={label} />}>
+    <Suspense fallback={<AddToCartButton slug={slug} label={t.addToCart} lang={lang} buyNowLabel={t.buyNow} />}>
       <StockBuyInner slug={slug} lang={lang} align={align} />
     </Suspense>
   );

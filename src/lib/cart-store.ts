@@ -9,6 +9,8 @@ export type CartItem = { slug: string; qty: number };
 
 const KEY = "tienda-aceite-cart-v1";
 const MAX_QTY = 20;
+/** Marca que el cliente llega al carrito desde "Comprar ahora": el carrito enfoca el formulario de datos. */
+export const BUY_NOW_FLAG = "tienda-aceite-buy-now";
 const EMPTY: CartItem[] = [];
 const listeners = new Set<() => void>();
 
@@ -75,6 +77,16 @@ export function useCart() {
           : [...current, { slug, qty: Math.min(MAX_QTY, qty) }],
       );
       addedListeners.forEach((l) => l(slug));
+    },
+    /** "Comprar ahora": deja el producto en el carrito (1 unidad si no estaba) sin mostrar el cartel de "añadido". */
+    ensure(slug: string) {
+      const current = read();
+      if (!current.some((i) => i.slug === slug)) write([...current, { slug, qty: 1 }]);
+      try {
+        window.sessionStorage.setItem(BUY_NOW_FLAG, "1");
+      } catch {
+        // sin sessionStorage (modo privado estricto): el carrito funciona igual, solo no se enfoca el formulario
+      }
     },
     setQty(slug: string, qty: number) {
       const current = read();

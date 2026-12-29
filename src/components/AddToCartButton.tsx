@@ -1,28 +1,46 @@
 "use client";
 
+import Link from "next/link";
 import { useCart } from "@/lib/cart-store";
+import type { Locale } from "@/lib/i18n/config";
 
 export function AddToCartButton({
   slug,
   label,
+  lang,
+  buyNowLabel,
   soldOut = false,
   soldOutLabel,
 }: {
   slug: string;
   label: string;
-  /** Sin unidades: el botón queda desactivado y muestra soldOutLabel. */
+  lang: Locale;
+  /** Texto de "Comprar ahora": añade el producto y lleva al carrito con el formulario de datos listo. */
+  buyNowLabel: string;
+  /** Sin unidades: los botones quedan desactivados y muestran soldOutLabel. */
   soldOut?: boolean;
   soldOutLabel?: string;
 }) {
-  const { add } = useCart();
+  const { add, ensure } = useCart();
   return (
-    <button
-      type="button"
-      disabled={soldOut}
-      onClick={() => add(slug)}
-      className="rounded-full bg-olive-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-olive-800 disabled:cursor-not-allowed disabled:bg-black/20 disabled:text-black/50 disabled:hover:bg-black/20"
-    >
-      {soldOut ? (soldOutLabel ?? label) : label}
-    </button>
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        disabled={soldOut}
+        onClick={() => add(slug)}
+        className="rounded-full bg-olive-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-olive-800 disabled:cursor-not-allowed disabled:bg-black/20 disabled:text-black/50 disabled:hover:bg-black/20"
+      >
+        {soldOut ? (soldOutLabel ?? label) : label}
+      </button>
+      {!soldOut && (
+        <Link
+          href={`/${lang}/carrito`}
+          onClick={() => ensure(slug)}
+          className="rounded-full border border-olive-700 px-5 py-2.5 text-sm font-medium text-olive-700 transition hover:bg-olive-700 hover:text-white"
+        >
+          {buyNowLabel}
+        </Link>
+      )}
+    </div>
   );
 }

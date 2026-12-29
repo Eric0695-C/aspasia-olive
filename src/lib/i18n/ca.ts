@@ -112,6 +112,7 @@ export const ca: Dictionary = {
   common: {
     vatIncluded: "IVA inclòs",
     addToCart: "Afegeix a la cistella",
+    buyNow: "Compra ara",
     inStock: "En estoc",
     lowStockOne: "Queda 1 unitat",
     lowStock: "Queden {n} unitats", // {n} se substitueix per les unitats disponibles

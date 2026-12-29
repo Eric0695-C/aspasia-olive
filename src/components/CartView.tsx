@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { useCart } from "@/lib/cart-store";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BUY_NOW_FLAG, useCart } from "@/lib/cart-store";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/es";
 import { formatEUR } from "@/lib/money";
@@ -67,6 +67,24 @@ export function CartView({
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [postalCode, setPostalCode] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const hasLines = items.length > 0;
+
+  // Si llega desde "Comprar ahora": baja hasta los datos de envío y deja el cursor en el primer campo.
+  useEffect(() => {
+    if (!hasLines) return;
+    let flagged = false;
+    try {
+      flagged = window.sessionStorage.getItem(BUY_NOW_FLAG) === "1";
+      window.sessionStorage.removeItem(BUY_NOW_FLAG);
+    } catch {
+      return;
+    }
+    if (!flagged) return;
+    const form = formRef.current;
+    form?.scrollIntoView({ behavior: "smooth", block: "start" });
+    form?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
+  }, [hasLines]);
 
   const lines = items.flatMap((item) => {
     const product = products.find((p) => p.slug === item.slug);
@@ -181,7 +199,7 @@ export function CartView({
         </p>
       )}
 
-      <form onSubmit={checkout} className="space-y-5">
+      <form ref={formRef} onSubmit={checkout} className="scroll-mt-24 space-y-5">
         <h2 className="text-lg font-semibold">{f.title}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="name" label={f.name} autoComplete="name" required maxLength={100} className="sm:col-span-2" />
