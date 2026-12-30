@@ -159,17 +159,30 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 <Link
                   href={`/${lang}/producto/${p.slug}`}
                   aria-label={p.name}
-                  className="relative flex h-80 items-end justify-center overflow-hidden bg-olive-50 pb-4 transition group-hover:bg-olive-100"
+                  className="relative flex aspect-[5/4] items-end justify-center overflow-hidden bg-olive-50 pb-4 transition group-hover:bg-olive-100"
                 >
                   {photo ? (
-                    <Image
-                      src={photo.src}
-                      width={photo.width}
-                      height={photo.height}
-                      alt={photo.alt}
-                      sizes="(min-width: 640px) 50vw, 100vw"
-                      className="absolute inset-0 h-full w-full object-cover object-[50%_70%] transition duration-500 group-hover:scale-105"
-                    />
+                    <>
+                      {/* Fondo: la misma foto ampliada y desenfocada, para que no queden bandas vacías a los lados */}
+                      <Image
+                        src={photo.src}
+                        width={photo.width}
+                        height={photo.height}
+                        alt=""
+                        aria-hidden
+                        sizes="(min-width: 640px) 50vw, 100vw"
+                        className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl"
+                      />
+                      {/* Foto entera, centrada y sin recortar */}
+                      <Image
+                        src={photo.src}
+                        width={photo.width}
+                        height={photo.height}
+                        alt={photo.alt}
+                        sizes="(min-width: 640px) 50vw, 100vw"
+                        className="absolute inset-0 h-full w-full object-contain object-center transition duration-500 group-hover:scale-[1.03]"
+                      />
+                    </>
                   ) : (
                     <OliveBottle tone={p.variety} label={p.name} className="h-60 transition group-hover:-translate-y-1" />
                   )}

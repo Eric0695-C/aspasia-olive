@@ -90,21 +90,30 @@ const ASPASIA_FOTOS: ProductImage[] = [
 // Fotos del bag in box de 2 L.
 const BAG_IN_BOX_FOTOS: ProductImage[] = [
   {
-    src: "/products/aspasia-bag-in-box-1.jpg",
+    src: "/products/aspasia-bag-in-box-negro-1.jpg",
     width: 1312,
     height: 1199,
     alt: {
-      es: "Caja bag in box de aceite de oliva virgen extra Aspasia de 2 litros con grifo, entre olivos y un cuenco de aceitunas",
-      ca: "Caixa bag in box d'oli d'oliva verge extra Aspasia de 2 litres amb aixeta, entre oliveres i un bol d'olives",
+      es: "Caja negra bag in box de aceite de oliva virgen extra Aspasia de 2 litros con grifo, entre olivos y un cuenco de aceitunas",
+      ca: "Caixa negra bag in box d'oli d'oliva verge extra Aspasia de 2 litres amb aixeta, entre oliveres i un bol d'olives",
     },
   },
   {
-    src: "/products/aspasia-bag-in-box-2.jpg",
+    src: "/products/aspasia-bag-in-box-negro-2.jpg",
     width: 1312,
     height: 1199,
     alt: {
-      es: "Caja bag in box Aspasia de aceite de oliva virgen extra de 2 litros sobre una mesa de madera, con una botella de aceite y ramas de olivo",
-      ca: "Caixa bag in box Aspasia d'oli d'oliva verge extra de 2 litres sobre una taula de fusta, amb una ampolla d'oli i branques d'olivera",
+      es: "Caja negra bag in box Aspasia de aceite de oliva virgen extra de 2 litros sobre una mesa de madera, con una botella de aceite y ramas de olivo",
+      ca: "Caixa negra bag in box Aspasia d'oli d'oliva verge extra de 2 litres sobre una taula de fusta, amb una ampolla d'oli i branques d'olivera",
+    },
+  },
+  {
+    src: "/products/aspasia-bag-in-box-negro-lateral.jpg",
+    width: 1024,
+    height: 1536,
+    alt: {
+      es: "Lateral de la caja negra bag in box Aspasia de 2 litros con el grifo dosificador rojo, entre olivos",
+      ca: "Lateral de la caixa negra bag in box Aspasia de 2 litres amb l'aixeta dosificadora vermella, entre oliveres",
     },
   },
 ];

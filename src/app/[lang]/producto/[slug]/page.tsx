@@ -58,10 +58,10 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
               alt={main.alt}
               preload
               sizes="(min-width: 768px) 440px, 100vw"
-              className="aspect-[4/5] w-full rounded-2xl object-cover object-[50%_70%]"
+              className="h-auto w-full rounded-2xl"
             />
             {rest.length > 0 && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-start gap-3">
                 {rest.map((img) => (
                   <Image
                     key={img.src}
@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
                     height={img.height}
                     alt={img.alt}
                     sizes="(min-width: 768px) 215px, 50vw"
-                    className="aspect-square w-full rounded-xl object-cover object-[50%_70%]"
+                    className="h-auto w-full rounded-xl"
                   />
                 ))}
               </div>
