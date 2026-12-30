@@ -142,8 +142,8 @@ export const products: Product[] = [
     harvest: COSECHA,
     format: "500 ml",
     description: {
-      es: "Aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca en Sant Feliu de Guíxols.",
-      ca: "Oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca a Sant Feliu de Guíxols.",
+      es: "Aceite de oliva virgen extra de primera presión, de aceitunas Manzanilla, Gordal y Picual de nuestra finca en Sant Feliu de Guíxols.",
+      ca: "Oli d'oliva verge extra de primera premsada, d'olives Manzanilla, Gordal i Picual de la nostra finca a Sant Feliu de Guíxols.",
     },
     priceCents: 1500,
     weightGrams: 1000,
@@ -162,8 +162,8 @@ export const products: Product[] = [
     harvest: COSECHA,
     format: "Bag in box 2 L",
     description: {
-      es: "El mismo aceite de oliva virgen extra de primera presión en frío, de aceitunas Manzanilla, Gordal y Picual de nuestra finca, en caja bag in box de 2 litros con grifo dosificador.",
-      ca: "El mateix oli d'oliva verge extra de primera premsada en fred, d'olives Manzanilla, Gordal i Picual de la nostra finca, en caixa bag in box de 2 litres amb aixeta dosificadora.",
+      es: "El mismo aceite de oliva virgen extra de primera presión, de aceitunas Manzanilla, Gordal y Picual de nuestra finca, en caja bag in box de 2 litros con grifo dosificador.",
+      ca: "El mateix oli d'oliva verge extra de primera premsada, d'olives Manzanilla, Gordal i Picual de la nostra finca, en caixa bag in box de 2 litres amb aixeta dosificadora.",
     },
     priceCents: 3000,
     weightGrams: 2500, // 2 L ≈ 1,85 kg de aceite + caja y bolsa (estimado; pesar el envase real)

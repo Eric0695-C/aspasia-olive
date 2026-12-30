@@ -21,13 +21,14 @@ export const ca: Dictionary = {
   },
   home: {
     title: "Oli d'oliva verge extra",
-    subtitle: "De la nostra finca a la teva taula. Primera premsada en fred.",
+    subtitle: "De la nostra finca a la teva taula. Primera premsada.",
     announcement: "Directe del productor · Lliurament a tota Espanya peninsular",
     eyebrow: "Directe del productor",
     cta: "Veure els nostres olis",
     ctaSecondary: "La nostra història",
     trust: [
       { title: "Enviament a tota Espanya peninsular", text: "Amb número de seguiment de la comanda." },
+      { title: "Primera premsada", text: "Oli d'oliva verge extra de primera premsada, de la nostra finca." },
       { title: "Pagament segur", text: "Amb targeta, a la passarel·la segura de Banc Sabadell." },
     ],
     productsTitle: "Els nostres olis",
@@ -67,7 +68,7 @@ export const ca: Dictionary = {
       },
       {
         title: "Molturació en fred",
-        text: "L'oliva es mol en poques hores i la pasta es bat per sota de 27 °C. Això és el que permet parlar de «primera premsada en fred».",
+        text: "L'oliva es mol en poques hores i la pasta es bat per sota de 27 °C. Això és el que permet parlar de «primera premsada».",
       },
       {
         title: "Embotellat",
@@ -116,6 +117,8 @@ export const ca: Dictionary = {
     soldOut: "Esgotat",
     format: "Format",
     harvest: "Collita",
+    extraction: "Extracció",
+    firstPress: "Primera premsada",
     origin: "Origen",
     variety: "Varietats",
   },

@@ -96,6 +96,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
           <dd>{product.variety}</dd>
           <dt className="text-black/50">{dict.common.harvest}</dt>
           <dd>{product.harvest}</dd>
+          <dt className="text-black/50">{dict.common.extraction}</dt>
+          <dd>{dict.common.firstPress}</dd>
           <dt className="text-black/50">{dict.common.origin}</dt>
           <dd>{product.origin}</dd>
         </dl>

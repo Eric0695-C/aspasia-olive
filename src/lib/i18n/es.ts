@@ -19,13 +19,14 @@ export const es = {
   },
   home: {
     title: "Aceite de oliva virgen extra",
-    subtitle: "De nuestra finca a tu mesa. Primera presión en frío.",
+    subtitle: "De nuestra finca a tu mesa. Primera presión.",
     announcement: "Directo del productor · Entrega en toda España peninsular",
     eyebrow: "Directo del productor",
     cta: "Ver nuestros aceites",
     ctaSecondary: "Nuestra historia",
     trust: [
       { title: "Envío a toda España peninsular", text: "Con número de seguimiento del pedido." },
+      { title: "Primera presión", text: "Aceite de oliva virgen extra de primera presión, de nuestra finca." },
       { title: "Pago seguro", text: "Con tarjeta, en la pasarela segura de Banco Sabadell." },
     ],
     productsTitle: "Nuestros aceites",
@@ -68,7 +69,7 @@ export const es = {
       },
       {
         title: "Molturación en frío",
-        text: "La aceituna se muele en pocas horas y la pasta se bate por debajo de 27 °C. Eso es lo que permite hablar de «primera presión en frío».",
+        text: "La aceituna se muele en pocas horas y la pasta se bate por debajo de 27 °C. Eso es lo que permite hablar de «primera presión».",
       },
       {
         title: "Embotellado",
@@ -117,6 +118,8 @@ export const es = {
     soldOut: "Agotado",
     format: "Formato",
     harvest: "Cosecha",
+    extraction: "Extracción",
+    firstPress: "Primera presión",
     origin: "Origen",
     variety: "Variedades",
   },
