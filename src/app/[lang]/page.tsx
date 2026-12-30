@@ -153,7 +153,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <ul className="mt-10 grid gap-8 sm:grid-cols-2">
           {list.map((p) => {
             const ml = volumeMl(p.format);
-            const photo = p.images[0];
+            // La tarjeta usa la "portada" (miniatura) del producto; si no tiene, su primera foto.
+            const photo = p.thumbnail ? { ...p.thumbnail, alt: p.images[0]?.alt ?? p.name } : p.images[0];
             return (
               <li key={p.slug} className="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white">
                 <Link

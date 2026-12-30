@@ -17,9 +17,13 @@ export type ProductImage = {
 
 export type LocalizedProductImage = Omit<ProductImage, "alt"> & { alt: string };
 
+/** Miniatura para el carrito y el panel (decorativa: el nombre del producto ya acompaña a la imagen). */
+export type ProductThumbnail = { src: string; width: number; height: number };
+
 export type Product = {
   slug: string; // igual en todos los idiomas
   images: ProductImage[]; // vacío = aún sin fotos (la web muestra una botella ilustrada)
+  thumbnail?: ProductThumbnail; // si falta, se usa la primera foto
   name: Localized;
   variety: string; // nombre propio de la variedad (Picual, Arbequina...)
   origin: Localized;
@@ -37,6 +41,7 @@ export type Product = {
 export type LocalizedProduct = {
   slug: string;
   images: LocalizedProductImage[];
+  thumbnail?: ProductThumbnail;
   name: string;
   variety: string;
   origin: string;
@@ -127,6 +132,7 @@ export const products: Product[] = [
     slug: "aove-picual-500ml",
     // Las fotos son de la botella real "Aspasia" (etiqueta en catalán, elaborada en Sant Feliu de Guíxols, Girona).
     images: ASPASIA_FOTOS,
+    thumbnail: { src: "/products/aspasia-miniatura-botella.jpg", width: 470, height: 376 },
     name: {
       es: "Aceite de oliva virgen extra Aspasia",
       ca: "Oli d'oliva verge extra Aspasia",
@@ -146,6 +152,7 @@ export const products: Product[] = [
   {
     slug: "aove-bag-in-box-2l",
     images: BAG_IN_BOX_FOTOS,
+    thumbnail: { src: "/products/aspasia-miniatura-bag-in-box.jpg", width: 470, height: 376 },
     name: {
       es: "Aceite de oliva virgen extra Aspasia en bag in box",
       ca: "Oli d'oliva verge extra Aspasia en bag in box",
@@ -171,6 +178,7 @@ export function localizeProduct(p: Product, lang: Locale): LocalizedProduct {
   return {
     slug: p.slug,
     images: p.images.map((img) => ({ ...img, alt: img.alt[lang] })),
+    thumbnail: p.thumbnail,
     name: p.name[lang],
     variety: p.variety,
     origin: p.origin[lang],

@@ -55,8 +55,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const dict = getDictionary(lang);
   const f = dict.footer;
   const miniProducts: MiniCartProduct[] = products.map((p) => {
-    const { slug, name, format, priceCents, weightGrams, images } = localizeProduct(p, lang);
-    const img = images[0];
+    const { slug, name, format, priceCents, weightGrams, images, thumbnail } = localizeProduct(p, lang);
+    const img = thumbnail ?? images[0];
     return { slug, name, format, priceCents, weightGrams, image: img && { src: img.src, width: img.width, height: img.height } };
   });
   // Anclas de la home: funcionan también desde otras páginas (/es/carrito -> /es#aceites).

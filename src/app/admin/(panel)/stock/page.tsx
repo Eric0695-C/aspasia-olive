@@ -38,7 +38,7 @@ async function Stock({ searchParams }: Props) {
         {products.map((p) => {
           const units = stock.get(p.slug) ?? 0;
           const status = units <= 0 ? { label: "Agotado", tone: "bad" as const } : units <= LOW_STOCK_FROM ? { label: "Quedan pocas", tone: "warn" as const } : { label: "En stock", tone: "ok" as const };
-          const img = p.images[0];
+          const img = p.thumbnail ?? p.images[0];
           return (
             <Card key={p.slug} className={`scroll-mt-6 overflow-hidden ${guardado === p.slug ? "ring-2 ring-olive-600/40" : ""}`}>
               <div id={p.slug} className="flex items-center gap-4 p-5">
